@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a9def5">
+<meta name="description" content="A phone checklist where finished tasks are treats for two pixel dogs.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Puca and King</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdf5,#14251b);--ink:light-dark(#1f2d1c,#f1f5e6);--soft:light-dark(#3f4e39,#c9d8c3);--line:light-dark(rgb(31 45 28/.22),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.6),rgb(10 24 16/.5));--go:light-dark(#28652a,#ffd23f);--ongo:light-dark(#fff,#1f2d1c);--sun:#ffd23f;--grass:light-dark(#8ed05a,#2f6238)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;position:relative;overflow:hidden}
+h1,h2{font-family:"Pixelify Sans","Courier New",monospace;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:34px}h2{font-size:23px;margin:26px 0 8px}
+#yard{position:absolute;inset:0;overflow:hidden;background:var(--grass);user-select:none;-webkit-user-select:none}
+#ground,.prop{position:absolute;left:0;top:0;image-rendering:pixelated}
+#ground{width:100%;height:100%}
+.dog{position:absolute;left:0;top:0;padding:0;border:0;background:none;cursor:pointer;color:inherit;font:inherit}
+.dog canvas{display:block}
+.dog.left canvas{transform:scaleX(-1)}
+.dog span{position:absolute;left:50%;top:100%;transform:translate(-50%,-2px);white-space:nowrap;background:#1f2d1c;color:#fff;font-size:13px;line-height:1;padding:4px 7px;border-radius:3px}
+.bit{position:absolute;pointer-events:none;z-index:2000}
+.say{font:700 16px/1 "Pixelify Sans","Courier New",monospace;background:#fff;color:#1f2d1c;padding:4px 7px;border-radius:3px}.say.z{background:none;color:#fff;font-size:20px;padding:0;text-shadow:2px 2px 0 #1f2d1c}
+.fly{position:fixed;left:0;top:0;pointer-events:none;z-index:3000}
+#panel{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);height:54%;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(40px + env(safe-area-inset-bottom,0px));background:light-dark(rgb(255 253 245/.74),rgb(14 28 20/.7));border-top:4px solid light-dark(rgb(255 255 255/.85),rgb(255 255 255/.25))}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.btn{min-height:44px;padding:8px 18px;border:0;border-radius:4px;background:var(--go);color:var(--ongo);font-weight:700;cursor:pointer}
+.plain{min-height:44px;padding:8px 12px;border:0;background:none;color:var(--soft);cursor:pointer;border-radius:4px}
+.plain:hover{color:var(--ink);text-decoration:underline}
+input[type=text]{min-height:46px;width:100%;padding:8px 12px;border:2px solid var(--line);border-radius:4px;background:var(--field)}
+#sum{margin:4px 0 6px;color:var(--soft)}
+#add{margin-top:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+.chk{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;width:max-content}
+input[type=checkbox]{appearance:none;flex:none;width:28px;height:28px;margin:0;border:3px solid var(--ink);background:var(--field);cursor:pointer;display:grid;place-items:center;border-radius:3px}
+input[type=checkbox]:checked{background:var(--go);border-color:var(--go)}
+input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid var(--ongo);border-width:0 4px 4px 0;transform:translateY(-2px) rotate(45deg)}
+.chk input{width:22px;height:22px}.chk input:checked::after{width:5px;height:10px;border-width:0 3px 3px 0}
+#hint{grid-column:1/-1;margin:2px 0;font-size:15px;font-weight:700}#new[aria-invalid=true]{border-color:var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+#tasks li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-height:56px}
+#tasks .hit{display:grid;place-items:center;width:44px;height:48px;margin-left:-8px;cursor:pointer;flex:none}
+#tasks .txt{flex:1;text-align:start;background:none;border:0;padding:12px 4px;cursor:text;overflow-wrap:anywhere}
+#tasks .done .txt{text-decoration:line-through;color:var(--soft)}
+#tasks .x{width:44px;padding:0;font-size:24px;line-height:1;text-decoration:none}
+#tasks small{color:var(--soft);font-size:13px;white-space:nowrap}
+.empty{color:var(--soft);padding:16px 0;margin:0}
+#pack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 20px}
+#pack>div{padding:10px 12px;border:3px solid var(--line);border-radius:4px;background:var(--field)}
+#pack small{font-size:13px;color:var(--soft)}
+.bar{height:10px;background:var(--line);margin:6px 0 2px;border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--go);transition:width .5s steps(6)}
+.focus{background:light-dark(rgb(255 224 115/.8),rgb(50 84 62/.7));padding:0 16px;border-radius:4px;margin:24px 0 0;color:var(--ink)}.focus[open]{padding-bottom:14px}.focus summary{font-weight:700;min-height:48px;padding:12px 0}.focus p{margin:0}
+#mins{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#mins button[data-m]{min-width:48px;min-height:44px;border:2px solid var(--ink);border-radius:4px;background:none;font-weight:700;cursor:pointer}
+#mins button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#mins .btn{flex:1 0 100%}
+#len{width:76px;min-height:44px;padding:6px 8px;border:2px solid var(--ink);border-radius:4px;background:var(--field)}
+.focus input[type=checkbox]{border-color:var(--ink)}
+#clock{font:700 64px/1 "Pixelify Sans","Courier New",monospace;font-variant-numeric:tabular-nums}
+#run .bar{height:14px;margin:10px 0;background:light-dark(#fff8dc,#14251b)}#run .bar i{transition:none}#stop{color:inherit;text-decoration:underline;padding-inline:0}
+.who{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center;margin:14px 0}.who p{margin:0}.who div{display:grid;place-items:center}.who canvas{max-width:100%}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1f2d1c;color:#fff;padding:4px 6px 4px 16px;border-radius:4px;display:flex;align-items:center;gap:8px;z-index:4000;width:max-content;max-width:calc(100vw - 32px);min-height:48px;border:1px solid #56654f}
+#toast button{background:none;border:0;color:var(--sun);font-weight:700;min-height:44px;padding:0 12px;cursor:pointer}
+details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0;cursor:pointer}
+#note{font-size:14px;color:var(--soft);margin-top:24px}
+</style>
+</head>
+<body>
+<section id="yard" aria-label="Dog yard"><canvas id="ground" aria-hidden="true"></canvas></section>
+<main id="panel">
+  <p id="load" role="status">Calling the dogs…</p>
+
+  <div id="list" hidden>
+    <div id="pack" role="group" aria-label="How happy they are"></div>
+    <h1>Today</h1>
+    <p id="sum" aria-live="polite"></p>
+    <ul id="tasks"></ul>
+    <p class="empty" id="none">Nothing here yet. Every task you finish is a treat for Puca and one for King.</p>
+    <form id="add">
+      <input type="text" id="new" aria-label="New task" placeholder="Add a task, like Walk the dogs" maxlength="60" autocomplete="off" enterkeyhint="done" aria-describedby="hint">
+      <button class="btn">Add</button>
+      <p id="hint" role="status" hidden></p>
+      <label class="chk"><input type="checkbox" id="every"> Repeat every day</label>
+    </form>
+    <details class="focus" id="focus"><summary>Focus timer</summary>
+      <form id="set">
+        <div id="mins"><button type="button" data-m="15">15</button><button type="button" data-m="25">25</button><button type="button" data-m="45">45</button><button type="button" data-m="60">60</button><input type="number" id="len" min="5" max="180" step="1" value="25" required aria-label="Focus length in minutes"><span>minutes</span><button class="btn">Start</button></div>
+        <label class="chk"><input type="checkbox" id="chime" checked> Chime when time is up</label>
+      </form>
+      <div id="run" hidden><div id="clock" role="timer">25:00</div><div class="bar"><i></i></div><p id="wait"></p><button type="button" class="plain" id="stop">Stop early</button></div>
+      <p id="sofar"></p>
+    </details>
+    <details id="old"><summary></summary><ul></ul></details>
+  </div>
+  <p id="note"></p>
+</main>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const rnd = (a, b) => a + Math.random() * (b - a);
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/* ---------- block drawing (same technique as the Wright-Way dog park) ---------- */
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const tint = (hex, k) => { const n = parseInt(hex.slice(1), 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0')).join(''); };
+const px = (x, z) => x - z * .42, py = (y, z) => z * .46 - y * .92;
+class Blocks {
+  constructor() { this.m = new Map(); }
+  set(x, y, z, c) { if (c && y >= 0) this.m.set(`${x},${y},${z}`, [x, y, z, c]); }
+  box(x0, x1, y0, y1, z0, z1, c) { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) this.set(x, y, z, typeof c === 'function' ? c(x, y, z) : c); }
+  bounds() {
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+    for (const [x, y, z] of this.m.values()) { a = Math.min(a, px(x, z + 1)); c = Math.max(c, px(x + 1, z)); b = Math.min(b, py(y + 1, z)); d = Math.max(d, py(y, z + 1)); }
+    return [a, b, c, d];
+  }
+  draw(g, u, ox, oy) {
+    const has = (x, y, z) => this.m.has(`${x},${y},${z}`);
+    const face = (pts, c) => { g.fillStyle = g.strokeStyle = c; g.beginPath(); pts.forEach(([x, y, z], i) => g[i ? 'lineTo' : 'moveTo']((px(x, z) + ox) * u, (py(y, z) + oy) * u)); g.closePath(); g.fill(); g.stroke(); };
+    g.lineWidth = .6;
+    for (const [x, y, z, c] of [...this.m.values()].sort((p, q) => p[2] - q[2] || p[1] - q[1] || p[0] - q[0])) {
+      const k = 1 + ((hash(`${x}.${y}.${z}`) % 7) - 3) * .012;
+      if (!has(x, y, z + 1)) face([[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], tint(c, .88 * k));
+      if (!has(x + 1, y, z)) face([[x + 1, y, z], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x + 1, y + 1, z]], tint(c, .7 * k));
+      if (!has(x, y + 1, z)) face([[x, y + 1, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], tint(c, 1.08 * k));
+    }
+  }
+}
+
+/* ---------- Puca and King ---------- */
+const C = { black: '#33343c', white: '#f6f1e6', cream: '#efdcb4', gold: '#dfa451', tan: '#c98b4b', red: '#b5642f', brown: '#7d4e30', grey: '#8b919c', blue: '#7a8797', fawn: '#d9b07a', wool: '#8d8d93', beard: '#e3cfa8', ear: '#3f3e45', coal: '#2b2c33', snow: '#f7f3ea', wheat: '#c9ab80' };
+const long = { L: 11, H: 4, leg: 2 }, square = { L: 9, H: 5, leg: 4 };
+// s scale, e ears, t tail, n muzzle length, f fluffy, p pattern, c coats
+const BREEDS = {
+  puca: { ...long, H: 4, s: .92, e: 'long', t: 'up', n: 3, f: 1, p: 'scruff', c: ['wool', 'beard', 'ear'] },
+  king: { ...square, L: 10, s: 1.04, e: 'point', t: 'plume', n: 3, f: 1, p: 'sled', c: ['coal', 'snow', 'wheat'] },
+};
+const recipe = breed => ({ ...BREEDS[breed], id: breed });
+
+function dogBlocks(r, pose, frame, collar) {
+  const b = new Blocks(), [ca, cb = ca, cc = cb] = r.c.map(k => C[k]);
+  const { L, H, p } = r, W = 6, nap = pose === 'sleep', chew = pose === 'bone' || pose === 'ball', flat = nap || chew || pose === 'lie', pounce = pose === 'pounce', bark = pose === 'bark', scratch = pose === 'scratch', sit = pose === 'sit' || scratch, bow = pose === 'bow', sniff = pose === 'sniff', roll = pose === 'roll', leg = flat ? 0 : r.leg;
+  const spot = (x, y, z) => hash(`${x >> 1}:${y >> 1}:${z >> 1}:${r.c}`) % 5 < 2;
+  const top = leg + H - 1, hx = L - 2 + sniff, hy = nap ? 0 : sniff || chew ? frame % 2 : pounce ? leg + H + 1 : bow ? H - 2 : leg + H - 2, hh = 5, hl = 5;
+  const curl = (x, y, z) => tint(ca, [.78, .9, 1, 1.1, 1.22][hash(`${x},${y},${z}`) % 5]);
+  const body = (x, y, z) => {
+    if (p === 'scruff') return x >= L - 2 && y < top ? tint('#c9c4c0', .92 + hash(`${x}${y}${z}`) % 3 * .06) : y === top && x < L - 3 && hash(`${x}/${z}`) % 3 ? '#5f5f67' : curl(x, y, z);
+    if (p === 'sled') return y === leg || (x >= L - 2 && y < top) ? cb : x < 3 && y < top ? (hash(`${x}${y}${z}`) % 3 ? '#5a4c42' : ca) : ca;
+    if (p === 'saddle') return y >= leg + H - 3 && x < L - 1 ? cb : y === leg ? cc : ca;
+    if (p === 'mask') return y >= leg + H - 2 ? ca : cb;
+    if (p === 'collar') return x >= L - 2 ? cb : ca;
+    if (p === 'spots') return y === leg ? cc : spot(x, y, z) ? cb : ca;
+    if (p === 'tan') return x === L - 1 && y < leg + 2 ? cb : ca;
+    if (p === 'mane') return x >= L - 2 ? cb : ca;
+    if (p === 'chest' || p === 'white') return y === leg || (x === L - 1 && y < top) ? cb : ca;
+    return ca;
+  };
+  // Sitting tips the back end down to the grass.
+  const drop = x => pounce ? -Math.round(Math.max(0, (x - 2) / (L - 3)) * 3) : bow ? Math.round(Math.max(0, (x - 2) / (L - 3)) * leg) : sit ? Math.round(Math.max(0, 1 - x / (L - 3)) * leg) : 0;
+  const paw = { saddle: cc, mask: cb, collar: cb, spots: cc, tan: cb, chest: cb, white: cb, mane: cb, scruff: cb, sled: cb }[p] || ca;
+  if (flat) { b.box(L - 1, L + 1, 0, 0, W, W, paw); b.box(1, 3, 0, 0, W, W, paw); }
+  else {
+    const swing = pose === 'walk' || roll ? [1, 0, -1, 0][frame] : 0;
+    for (const [x, z, dir] of [[0, 0, 1], [L - 3, W - 2, 1], [0, W - 2, -1], [L - 3, 0, -1]]) {
+      if (pounce && x) { const y = leg + 1 + (frame + (z ? 1 : 0)) % 2; b.box(L - 1, L + 2, y, y, z, z + 1, paw); continue; }
+      if (bow && x) { b.box(L - 1, L + 2, 0, 0, z, z + 1, paw); continue; }
+      if (scratch && x === 0 && z) { for (let i = 0; i < L - 4; i++) b.box(2 + i, 3 + i, i + (i > 2 ? frame % 2 : 0), i + (i > 2 ? frame % 2 : 0), W, W + 1, i > L - 7 ? paw : ca); continue; }
+      if (sit && x === 0) { b.box(1, 4, 0, 0, z, z + 1, paw); continue; }
+      for (let y = 0; y < leg; y++) { const o = y < leg / 2 ? swing * dir : 0; b.box(x + o, x + o + 1, y, y, z, z + 1, y < Math.ceil(leg / 2) ? paw : p === 'mask' || p === 'sled' ? cb : p === 'scruff' ? curl(x, y, z) : ca); }
+    }
+  }
+  const slab = (x0, x1, y0, y1, z0, z1) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) b.set(x, y - drop(x), z, body(x, y, z)); };
+  slab(0, L - 1, leg, top, 0, W - 1);
+  if (r.f) { slab(1, L - 2, leg, top - 1, -1, -1); slab(1, L - 2, leg, top - 1, W, W); }
+  // head
+  b.box(hx, hx + hl - 1, hy, hy + hh - 1, 0, W - 1, (x, y, z) => {
+    const up = y - hy, front = x === hx + hl - 1;
+    if (p === 'scruff') return up <= 1 && x > hx + 2 ? cb : up === 4 ? (hash(`${x}${z}`) % 3 ? '#66666d' : '#a9a8ab') : front && up === 3 && (z === 2 || z === 3) ? '#a9a8ab' : curl(x, y, z);
+    if (p === 'sled') return (up <= 1 && x > hx) || (up === 2 && x > hx + 1 && !(front && (z === 2 || z === 3))) || (up === 4 && x >= hx + 3 && (z === 1 || z === 4 || z === 0 || z === 5) && (front || z === 0 || z === 5)) ? cb : ca;
+    if (p === 'mask' || p === 'white') return up <= 2 && x > hx ? cb : ca;
+    if (p === 'collar') return (z === 2 || z === 3) && x === hx + hl - 1 ? cb : ca;
+    if (p === 'mane') return cb;
+    if (p === 'tan') return up === 4 && x === hx + hl - 1 && (z === 1 || z === 4) ? cb : ca;
+    if (p === 'spots') return z >= 3 && spot(x, y, z) ? cb : ca;
+    return ca;
+  });
+  if (collar) { b.box(hx, hx + 1, hy, hy, 0, W - 1, collar); if (!nap) b.box(hx, hx, hy - 1, hy - 1, W, W, '#ffd23f'); }
+  const mx = hx + hl, muzzle = { saddle: cc === ca ? cb : cc, muzzle: cb, mask: cb, collar: cb, tan: cb, chest: cb, white: cb, spots: cc, mane: cb, scruff: cb, sled: cb }[p] || ca;
+  const open = bark && frame % 2;
+  if (open) { b.box(mx, mx + r.n - 1, hy + 1, hy + 1, 1, W - 2, muzzle); b.box(mx, mx + r.n - 2, hy, hy, 1, W - 2, '#7a2a22'); b.box(mx, mx + r.n - 2, hy - 1, hy - 1, 1, W - 2, muzzle); }
+  else b.box(mx, mx + r.n - 1, hy, hy + 1, 1, W - 2, muzzle);
+  b.box(mx + r.n - 1, mx + r.n - 1, hy + 1, hy + 1, 2, 3, '#1d1d24');
+  if (p === 'scruff') {
+    b.box(mx, mx, hy + 2, hy + 2, 1, W - 2, cb); if (!nap) b.box(mx - 1, mx, hy - 1, hy - 1, 1, W - 2, cb);
+    for (const [x, z] of [[1, 1], [2, 3], [3, 2], [3, 4], [1, 4], [4, 1]]) b.set(hx + x, hy + hh, z, x % 2 ? '#66666d' : '#a9a8ab');
+  }
+  const darkCoat = ['coal', 'black', 'brown'].includes(r.c[0]) && p !== 'mane';
+  for (const z of [0, W - 1]) {
+    if (nap || roll || scratch || pose === 'joy') { const lid = darkCoat ? '#c9c2b4' : '#17171d'; b.set(mx - 1, hy + (nap ? 2 : 3), z, lid); b.set(mx - 2, hy + (nap ? 2 : 3), z, lid); }
+    else { b.set(mx - 1, hy + 3, z, '#17171d'); if (darkCoat) b.set(mx - 2, hy + 3, z, '#f6f1e6'); }
+  }
+  if (!nap && !sniff && !chew && !bark && pose !== 'shake' && (pose === 'joy' || roll || bow || frame === 1 || frame === 2)) b.box(mx + r.n - 1, mx + r.n - 1, hy - 1, hy - 1, 2, 3, '#a8382c');
+  // things to chew
+  if (pose === 'bone') { const y = frame % 2, c = '#fff8e7'; b.box(mx + 1, mx + 4, y, y, W - 1, W - 1, c); for (const x of [mx, mx + 5]) b.box(x, x, y, y + 1, W - 1, W, c); }
+  if (pose === 'ball') { const x = mx + r.n + [0, 1, 1, 0][frame]; b.box(x, x + 2, 0, 2, 2, 4, (_, y) => y === 1 ? '#fff8e7' : '#f08a24'); }
+  if (pose === 'shake') { const o = [-1, 0, 1, 0][frame]; for (let i = 0; i < 6; i++) { const y = hy + Math.round((i - 1) * o * .7); b.box(mx + r.n - 1 + i, mx + r.n - 1 + i, y, y + (i === 5 ? 1 : 0), 2, 3, i % 2 ? '#2f7fd8' : '#f08a24'); } }
+  // ears
+  const ear = p === 'scruff' ? cc : ['spots', 'saddle', 'muzzle', 'mane'].includes(p) ? cb : ca, ty = hy + hh, lift = pose === 'joy' && frame % 2 ? 1 : 0;
+  for (const [i, o] of [[0, -1], [W - 2, W]]) {
+    if (r.e === 'point') { b.box(hx + 1, hx + 2, ty, ty, i, i + 1, ear); b.box(hx + 1, hx + 1, ty + 1, ty + 1, i, i + 1, ear); }
+    if (r.e === 'bat') { b.box(hx + 1, hx + 2, ty, ty + 1, i, i + 1, ear); b.box(hx + 1, hx + 1, ty + 2, ty + 2, i, i + 1, ear); }
+    if (r.e === 'fold') b.box(hx + 1, hx + 2, ty, ty, i, i + 1, ear);
+    if (r.e === 'flop') b.box(hx + 1, hx + 2, ty - 3 + lift, ty - 1 + lift, o, o, tint(ear, .82));
+    if (r.e === 'long') b.box(hx + 1, hx + 2, Math.max(0, ty - 5 + lift), ty - 1 + lift, o, o, tint(ear, .82));
+  }
+  if (p === 'sled') for (const z of [0, 1, W - 2, W - 1]) { b.set(hx + 2, ty, z, '#9b8474'); }
+  // tail
+  const tail = p === 'saddle' ? cb : ca, tip = p === 'saddle' || p === 'sled' ? cc : ['collar', 'white', 'chest'].includes(p) ? cb : tail;
+  const wag = nap ? 2 : [1, 2, 4, 2][frame], base = top - drop(0), T = (x, y, c, w = 0) => b.box(x, x, Math.max(0, base + y), Math.max(0, base + y), wag, wag + 1 + w, c);
+  if (r.t === 'stub') T(-1, 0, tail);
+  if (r.t === 'out') { T(-1, 0, tail); T(-2, 0, tail); T(-3, 1, tip); }
+  if (r.t === 'up') { T(-1, 0, tail); T(-1, 1, tail); T(-2, 2, tail); T(-2, 3, tip); }
+  if (r.t === 'curl') { T(-1, 0, tail); T(-1, 1, tail); T(-1, 2, tail); T(0, 3, tail); T(1, 2, tip); }
+  if (r.t === 'pom') { T(-1, 0, tail); T(-1, 1, tail); T(-1, 2, tail); T(-2, 2, tail); T(-1, 3, tail); T(-2, 3, tail); }
+  if (r.t === 'plume') { T(-1, 0, tail, 1); T(-2, 0, tail, 1); T(-2, -1, tail, 1); T(-3, -1, tail, 1); T(-3, -2, tip, 1); if (p === 'sled') { T(-3, 0, tip, 1); T(-3, -1, tip, 1); T(-4, -1, tip, 1); T(-4, -2, cb, 1); } }
+  if (!roll) return b;
+  // On their back: the same dog upside down, paws paddling in the air.
+  const up = new Blocks(), hi = Math.max(...[...b.m.values()].map(v => v[1]));
+  for (const [x, y, z, c] of b.m.values()) up.set(x, hi - y, z, c);
+  return up;
+}
+const dpr = () => Math.min(devicePixelRatio || 1, 2);
+const POSES = ['walk', 'stand', 'sit', 'joy', 'sleep', 'lie', 'sniff', 'bow', 'scratch', 'roll', 'bone', 'ball', 'shake', 'bark', 'pounce'], sheets = new Map();
+// One picture holding every pose and frame of a dog, all sharing the same ground line.
+function sheet(r, unit, collar) {
+  const u = unit * r.s, k = `${r.id}|${u.toFixed(2)}|${collar}|${dpr()}`;
+  if (sheets.has(k)) return sheets.get(k);
+  const all = POSES.flatMap(p => [0, 1, 2, 3].map(f => dogBlocks(r, p === 'stand' ? 'stand' : p, f, collar))), bs = all.map(m => m.bounds());
+  const reach = l => Math.max(...l.map(b => Math.max(mid - b[0], b[2] - mid))) + .3, mid = (bs[0][0] + bs[0][2]) / 2, half = reach(bs), body = reach(bs.slice(0, 4)), x0 = mid - half, x1 = mid + half, y0 = Math.min(...bs.map(b => b[1])) - .3, y1 = Math.max(...bs.map(b => b[3])) + .3;
+  const w = Math.ceil((x1 - x0) * u * dpr()), h = Math.ceil((y1 - y0) * u * dpr()), cv = el('canvas', { width: w * 4, height: h * POSES.length }), g = cv.getContext('2d');
+  all.forEach((m, i) => { g.save(); g.translate((i % 4) * w, (i >> 2) * h); m.draw(g, u * dpr(), -x0, -y0); g.restore(); });
+  const s = { cv, w, h, cw: w / dpr(), ch: h / dpr(), pad: (half - body) * u, body: body * u, lift: (Math.min(...bs.slice(0, 4).map(b => b[1])) - y0) * u };
+  if (sheets.size > 120) sheets.clear();
+  sheets.set(k, s); return s;
+}
+function show(cv, s, pose, frame) {
+  if (cv.width !== s.w || cv.height !== s.h) { cv.width = s.w; cv.height = s.h; cv.style.width = s.cw + 'px'; cv.style.height = s.ch + 'px'; }
+  const g = cv.getContext('2d'); g.clearRect(0, 0, s.w, s.h); g.drawImage(s.cv, frame * s.w, POSES.indexOf(pose) * s.h, s.w, s.h, 0, 0, s.w, s.h);
+}
+/* ---------- small pixel pictures ---------- */
+const ART = {
+  bone: ['.ww....ww.', 'wwww..wwww', '.wwwwwwww.', '.wwwwwwww.', 'wsss..sssw', '.ss....ss.'],
+  biscuit: ['..bbbb..', '.bbkbbb.', 'bbbbbbkb', 'bkbbbbbb', 'bbbbkbbb', '.bbbbbd.', '..dddd..'],
+  meat: ['......ww', '.....www', '..rrrww.', '.rrrrr..', 'rrlrrr..', 'rrrrrr..', '.rrrm...'],
+  puff: ['.gg..', 'gggg.', 'ggggg', '.ggg.'],
+  heart: ['.hh.hh.', 'hphhhhh', 'hhhhhhh', '.hhhhh.', '..hhh..', '...h...'],
+};
+const INK = { g: '#efe6cf', w: '#fff8e7', s: '#e2d3b0', b: '#d99a4e', k: '#7a4a24', d: '#b87a38', r: '#b5532f', l: '#e08a5a', m: '#8a3a1e', h: '#ffc21a', p: '#fff3b8' };
+function art(name, u) {
+  const a = ART[name], cv = el('canvas', { width: a[0].length * u, height: a.length * u }), g = cv.getContext('2d');
+  a.forEach((row, y) => [...row].forEach((c, x) => { if (INK[c]) { g.fillStyle = INK[c]; g.fillRect(x * u, y * u, u, u); } })); return cv;
+}
+
+/* ---------- the yard ---------- */
+const yard = $('yard'), ground = $('ground');
+let W = 0, H = 0, V = 0, unit = 5; // V is how much of the yard shows above the checklist
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+function still(blocks, u, x, base, z) {
+  const [a, b, c, d] = blocks.bounds(), cv = el('canvas', { className: 'prop', width: Math.ceil((c - a + 1) * u * dpr()), height: Math.ceil((d - b + 1) * u * dpr()) });
+  cv.style.width = cv.width / dpr() + 'px'; cv.style.left = x + 'px'; cv.style.top = base - cv.height / dpr() + 'px'; cv.style.zIndex = z;
+  cv.setAttribute('aria-hidden', 'true'); blocks.draw(cv.getContext('2d'), u * dpr(), -a + .5, -b + .5); yard.append(cv);
+}
+function scenery() {
+  const night = isDark(), q = Math.max(3, Math.round(unit * .8)), g = ground.getContext('2d'), hz = Math.round(V * .42 / q) * q;
+  yard.querySelectorAll('.prop').forEach(n => n.remove());
+  ground.width = W; ground.height = H;
+  let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x / q) * q, Math.round(y / q) * q, w * q, h * q); };
+  R(0, 0, W / q + 1, hz / q, night ? '#17304a' : '#a9def5');
+  if (night) for (let i = 0; i < W / 22; i++) R(r() * W, r() * hz * .8, 1, 1, '#e9f0c8');
+  R(W * .8, hz * .18, 6, 4, night ? '#f3f0d2' : '#ffd23f'); R(W * .8 + q, hz * .18 - q, 4, 6, night ? '#f3f0d2' : '#ffd23f');
+  if (!night) for (const [cx, cy, s] of [[.1, .22, 1], [.42, .12, .8], [.62, .36, .7]]) { const n = Math.round(12 * s); R(W * cx, hz * cy, n, 2, '#fff'); R(W * cx + 2 * q, hz * cy - 2 * q, n - 5, 2, '#fff'); }
+  // far hedge
+  for (let x = 0; x < W; x += 4 * q) { const t = Math.floor(3 + r() * 4); R(x, hz - t * q - 4 * q, 4, t + 5, night ? '#1f4a30' : '#62ad48'); }
+  R(0, hz, W / q + 1, (H - hz) / q + 1, night ? '#2f6238' : '#8ed05a');
+  // fence
+  const f = night ? ['#8f9d93', '#71807a'] : ['#fffaf0', '#dcd3bd'];
+  R(0, hz - 5 * q, W / q + 1, 1, f[1]); R(0, hz - 2 * q, W / q + 1, 1, f[1]);
+  for (let x = q; x < W; x += 5 * q) { R(x, hz - 7 * q, 3, 8, f[0]); R(x + q, hz - 8 * q, 1, 1, f[0]); R(x + 2 * q, hz - 7 * q, 1, 8, f[1]); }
+  for (let i = W * H / 3600; i > 0; i--) {
+    const x = r() * W, y = hz + 3 * q + r() * (H - hz), k = r(), t = night ? '#224b2a' : '#6eb23f';
+    if (k < .5) { R(x, y, 1, 2, t); R(x + q, y + q, 1, 1, t); R(x + 2 * q, y, 1, 2, t); }
+    else if (k < .85) R(x, y, 3, 1, night ? '#3a7043' : '#a5dd73');
+    else { const c = ['#fff', '#ffd23f', '#8fd0ff'][Math.floor(r() * 3)]; R(x - q, y, 3, 1, c); R(x, y - q, 1, 3, c); R(x, y, 1, 1, '#e58a1f'); }
+  }
+  const leaf = night ? '#2a5831' : '#4f9d3a', tree = new Blocks();
+  tree.box(3, 4, 0, 3, 3, 4, '#7a5233'); tree.box(0, 7, 4, 10, 0, 7, (x, y, z) => hash(`${x >> 1}${y >> 1}${z >> 1}`) % 7 ? leaf : tint(leaf, .84)); tree.box(1, 6, 11, 12, 1, 6, leaf);
+  still(tree, unit * .8, -unit * 2, hz + unit * 3, 2);
+  const house = new Blocks();
+  house.box(0, 11, 0, 6, 0, 8, '#e8b36a'); house.box(4, 7, 0, 4, 8, 8, '#3a2618'); house.box(5, 6, 5, 5, 8, 8, '#3a2618');
+  for (let i = 0; i < 6; i++) house.box(-1 + i, 12 - i, 7 + i, 7 + i, -1, 9, '#d8402f');
+  still(house, unit * .7, W - unit * 14, hz + unit * 4, 3);
+}
+
+/* ---------- saved things: one record per task and per dog ---------- */
+let docs = new Map(), store = null, ready = false;
+const busy = new Map();
+const all = k => [...docs].filter(([, d]) => d.k === k).map(([id, d]) => ({ id, ...d })).sort((a, b) => a.at - b.at);
+function save(id, data) {
+  data ? docs.set(id, data) : docs.delete(id);
+  const n = (busy.get(id)?.n || 0) + 1, prev = busy.get(id)?.p || Promise.resolve();
+  const p = prev.then(() => store.write(id, data)).catch(() => toast('That change could not be saved. Check your connection.'))
+    .finally(() => { if (busy.get(id)?.n === n) busy.delete(id); });
+  busy.set(id, { n, p });
+}
+// The ids are the ones first saved, so earlier treats still count.
+const BORN = Date.now(), PAIR = [['d-scruffy', 'Puca', 'puca', '#2f7fd8'], ['d-sled', 'King', 'king', '#d8402f']];
+const dogs = () => PAIR.map(([id, name, breed, collar]) => ({ k: 'dog', joy: 55, joyAt: BORN, treats: 0, at: BORN, ...docs.get(id), id, name, breed, collar }));
+const dogOf = id => dogs().find(d => d.id === id);
+const keepDog = (d, joy, n) => save(d.id, { ...docs.get(d.id), k: 'dog', name: d.name, breed: d.breed, at: d.at, joy: Math.max(10, Math.min(100, joy)), joyAt: Date.now(), treats: Math.max(0, d.treats + n) });
+// Everyday tasks, always there unless deleted. Nothing is saved for one until it is ticked, renamed or deleted.
+const EVERYDAY = ['Morning walk', 'Afternoon walk', 'Night walk', 'Pup breakfast', 'Pup dinner', 'Studying', 'Cooking', 'Breaktime'].map((text, i) => ({ id: 't-every-' + text.toLowerCase().replace(/ /g, '-'), k: 'task', text, daily: true, done: '', fed: '', at: i }));
+const taskOf = id => { const base = EVERYDAY.find(t => t.id === id), own = docs.get(id); if (!base && !own) return null; const { id: _, ...rest } = { ...base, ...own }; return rest; };
+const tasksNow = () => {
+  const own = all('task').filter(t => !EVERYDAY.some(e => e.id === t.id));
+  // Someone who already typed one of these as a daily task does not get it twice.
+  const twin = e => !docs.has(e.id) && own.some(t => t.daily && t.text.trim().toLowerCase() === e.text.toLowerCase());
+  return [...EVERYDAY.filter(e => !twin(e)).map(e => ({ id: e.id, ...taskOf(e.id) })).filter(t => !t.gone), ...own];
+};
+const patch = (id, more) => taskOf(id) && save(id, { ...taskOf(id), ...more });
+function arrive(rows) {
+  const now = new Map(rows);
+  for (const id of busy.keys()) docs.has(id) ? now.set(id, docs.get(id)) : now.delete(id);
+  docs = now; ready = true; render();
+}
+const KEY = 'pixel-pups';
+function useBrowser() {
+  store = { write: async () => localStorage.setItem(KEY, JSON.stringify([...docs])) };
+  let rows = []; try { rows = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+  $('note').textContent = 'Saved on this device.'; arrive(rows);
+}
+/* ---------- happiness and treats ---------- */
+const BITE = 20;
+const joyOf = d => Math.max(10, Math.min(100, d.joy - (Date.now() - d.joyAt) / 36e5 * 1.2));
+const mood = j => j >= 75 ? 'Over the moon' : j >= 50 ? 'Happy' : j >= 30 ? 'Relaxed' : 'Sleepy';
+const isDone = t => t.daily ? t.done === today() : !!t.done;
+
+
+const feed = d => keepDog(d, joyOf(d) + BITE, 1);
+
+/* ---------- focus timer: kept as start and end times, so it survives a reload ---------- */
+const session = () => all('focus').find(f => !f.done);
+let audio = null, lenSet = false;
+function chime() {
+  if (!audio || !$('chime').checked) return;
+  [523, 659, 784].forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .16;
+    o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .32);
+  });
+}
+const settle = () => { for (const a of actors.values()) if (a.until !== Infinity && a.mode !== 'joy') a.until = 0; };
+function drawFocus() {
+  const f = session(), mins = all('focus').filter(x => x.done === today()).reduce((n, x) => n + x.mins, 0);
+  if (f) $('focus').open = true;
+  $('set').hidden = !!f; $('run').hidden = !f;
+  $('sofar').hidden = !mins; $('sofar').textContent = `${mins} minutes focused today`;
+  if (!lenSet) { lenSet = true; const l = all('focus').pop(); if (l) $('len').value = l.mins; }
+  document.querySelectorAll('#mins [data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === $('len').value));
+  if (!f) return;
+  const left = Math.max(0, Math.min(f.mins * 60, Math.ceil((f.end - Date.now()) / 1000)));
+  $('clock').textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  $('run').querySelector('i').style.width = 100 - left / (f.mins * 60) * 100 + '%';
+  $('wait').textContent = `Puca and King are resting while you work. They each get a treat when time is up.`;
+}
+function tick() {
+  if (!ready) return;
+  const f = session(); if (!f) return;
+  if (Date.now() < f.end) return drawFocus();
+  const box = $('clock'), from = box.getBoundingClientRect(), { id, ...rest } = f, d = new Date(f.end);
+  // Counted on the day the session ended, even if the page was closed then.
+  save(id, { ...rest, done: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, fed: 'both' });
+  dogs().forEach(feed); chime(); settle(); render(); tossAll(from, false);
+  toast(`${f.mins} minutes done. Treats for Puca and King!`);
+}
+
+function check(id, on, box) {
+  const t = taskOf(id); if (!t) return;
+  if (on) {
+    const from = box.getBoundingClientRect();
+    save(id, { ...t, done: today(), fed: 'both' });
+    const open = tasksNow().filter(t => !isDone(t)).length;
+    dogs().forEach(feed); tossAll(from, !open);
+  } else {
+    // Tasks ticked before both dogs were fed name the one dog that was.
+    for (const d of dogs()) if (t.fed === 'both' || t.fed === d.id) keepDog(d, joyOf(d) - BITE, -1);
+    save(id, { ...t, done: '', fed: '' });
+  }
+  render();
+}
+async function tossAll(from, party) {
+  await Promise.all([...actors.values()].map((a, i) => toss(a, from, i * 120)));
+  if (party) { for (const a of actors.values()) cheer(a, 3600); toast('Every task is done. Puca and King are celebrating!'); }
+}
+async function toss(a, from, delay) {
+  a.mode = 'stand'; a.until = Infinity;
+  const treat = art(['bone', 'biscuit', 'meat'][Math.floor(Math.random() * 3)], 4), to = a.node.getBoundingClientRect();
+  a.dir = from.left > to.left + to.width / 2 ? 1 : -1;
+  if (!calm.matches) {
+    treat.className = 'fly'; document.body.append(treat);
+    const x0 = from.left, y0 = from.top, x1 = to.left + to.width * (a.dir > 0 ? .7 : .3) - 18, y1 = to.top + to.height * .5, up = Math.min(y0, y1) - 70;
+    const at = t => `translate(${x0 + (x1 - x0) * t}px,${(1 - t) ** 2 * y0 + 2 * t * (1 - t) * up + t * t * y1}px) rotate(${t * 540}deg)`;
+    try { await treat.animate([0, .15, .3, .45, .6, .75, .9, 1].map(t => ({ transform: at(t) })), { duration: 750, delay, fill: 'backwards' }).finished; } catch {}
+    treat.remove();
+  }
+  cheer(a, 2600);
+}
+function cheer(a, ms) {
+  a.then = '';
+  a.mode = 'joy'; a.since = performance.now(); a.until = a.since + ms;
+  for (let i = 0; i < 4; i++) setTimeout(() => {
+    if (!a.node.isConnected) return;
+    const h = art('heart', 3 + i % 2); h.className = 'bit'; h.style.left = a.x + rnd(.2, .7) * a.s.cw + 'px'; h.style.top = a.top + a.s.lift - 6 + 'px'; yard.append(h);
+    h.animate(calm.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .6 }, { transform: `translate(${rnd(-14, 14)}px,-54px)`, opacity: 0 }], { duration: 1300 }).onfinish = () => h.remove();
+  }, i * 260);
+}
+
+/* ---------- dogs in the yard ---------- */
+const actors = new Map();
+const floor = () => [V * .42 + unit * 14, V - 30];
+function sync() {
+  if (!W) return;
+  if (!ready) return;
+  const cast = dogs();
+  cast.forEach((d, i) => {
+    let a = actors.get(d.id);
+    if (!a) {
+      const node = el('button', { type: 'button', className: 'dog' }), cv = el('canvas'), tag = el('span');
+      node.append(cv, tag); yard.append(node);
+      a = { id: d.id, node, cv, tag, fx: i ? .85 : .1, fy: i ? .15 : .85, dir: i % 2 ? -1 : 1, mode: 'stand', until: 0, since: 0 };
+      node.onclick = () => { if (a.until === Infinity) return; a.mode = 'joy'; a.since = performance.now(); a.until = a.since + 900; };
+      actors.set(d.id, a);
+    }
+    a.s = sheet(recipe(d.breed), unit, d.collar); a.key = '';
+    a.tag.textContent = d.name;
+    a.node.setAttribute('aria-label', `${d.name}, ${mood(joyOf(d)).toLowerCase()}. Pet ${d.name}`);
+    if (calm.matches || a.x === undefined) place(a, performance.now());
+  });
+}
+// What a dog may do next: how likely it is, then the shortest and longest time in ms.
+const IDLE = { walk: [6, 9000, 9000], sit: [2, 2500, 5000], stand: [1, 1500, 3000], lie: [2, 4000, 8000], sniff: [3, 2500, 4500], scratch: [2, 1500, 2600], roll: [2, 2200, 3800], bow: [1, 1200, 2000], spin: [1, 1400, 2200], zoom: [1, 2500, 4000], bark: [2, 1500, 1500], bone: [3, 4500, 8000], ball: [2, 3500, 6000], shake: [2, 1800, 3000] };
+const LOOK = { spin: 'walk', zoom: 'walk', meet: 'walk' };
+const goal = a => { a.tx = a.id === PAIR[0][0] ? rnd(0, .35) : rnd(.65, 1); a.ty = a.id === PAIR[0][0] ? rnd(.6, 1) : rnd(0, .4); a.dir = a.tx > a.fx ? 1 : -1; };
+function say(a, text, cls) {
+  const n = el('div', { className: 'bit say ' + cls, textContent: text }); yard.append(n);
+  n.style.left = Math.max(4, Math.min(W - 60, a.x + a.s.cw * (a.dir > 0 ? .66 : .2))) + 'px'; n.style.top = Math.max(4, a.top + a.s.lift - 4) + 'px';
+  n.animate([{ opacity: 1, transform: 'none' }, { opacity: 1, offset: .6 }, { opacity: 0, transform: `translate(${a.dir * 12}px,-40px)` }], { duration: cls ? 2000 : 1200 }).onfinish = () => n.remove();
+}
+let bout = null;
+function start(a, mode, ms, now, reply) {
+  a.mode = mode; a.since = now; a.until = now + ms;
+  if (mode === 'walk' || mode === 'zoom') goal(a);
+  if (mode === 'bark') {
+    const word = a.id === PAIR[0][0] ? 'Yip!' : 'Woof!'; say(a, word, ''); setTimeout(() => a.mode === 'bark' && say(a, word, ''), 700);
+    // Half the time the other one has something to say about it.
+    const b = [...actors.values()].find(x => x !== a);
+    if (!reply && b && Math.random() < .5) setTimeout(() => { if (!bout && !session() && ['sit', 'stand', 'lie', 'walk', 'sniff'].includes(b.mode) && b.until !== Infinity) { b.dir = a.fx > b.fx ? 1 : -1; start(b, 'bark', 1500, performance.now(), true); } }, 900);
+  }
+}
+function decide(a, now) {
+  const j = joyOf(dogOf(a.id));
+  if (session()) return start(a, ['sleep', 'sleep', 'lie', 'sit'][Math.floor(Math.random() * 4)], 9000, now);
+  if (calm.matches) return start(a, j < 30 ? 'sleep' : Math.random() < .5 ? 'sit' : 'lie', 9000, now);
+  if (a.then) { const m = a.then; a.then = ''; return start(a, m, m === 'walk' ? 9000 : 1300, now); }
+  if (j < 30 && Math.random() < .7) return start(a, 'sleep', rnd(6000, 12000), now);
+  // Happier dogs are livelier, and nobody repeats the same trick twice in a row.
+  const lively = ['zoom', 'spin', 'bow', 'roll', 'bark', 'ball', 'shake'], list = Object.entries(IDLE).filter(([m]) => m !== a.mode).map(([m, v]) => [m, v[0] * (lively.includes(m) ? j / 55 : 1), v]);
+  let k = Math.random() * list.reduce((n, x) => n + x[1], 0); const [m, , v] = list.find(x => (k -= x[1]) <= 0) || list[0];
+  start(a, m, rnd(v[1], v[2]), now);
+}
+// Now and then they play together: either a bow and a jump, or a play fight in the middle of the yard.
+const MOVES = [['bow', 'bow'], ['pounce', 'bow'], ['bow', 'pounce'], ['pounce', 'pounce'], ['roll', 'pounce'], ['pounce', 'roll'], ['pounce', 'pounce']];
+let playAt = performance.now() + 9000;
+const taken = x => x.until === Infinity || x.mode === 'joy';
+function puff(a, b) {
+  const n = art('puff', 4); n.className = 'bit'; n.style.left = (a.x + a.s.cw / 2 + b.x + b.s.cw / 2) / 2 + rnd(-30, 10) + 'px'; n.style.top = Math.max(a.top + a.s.ch, b.top + b.s.ch) - 24 + 'px'; yard.append(n);
+  n.animate([{ opacity: .9, transform: 'none' }, { opacity: 0, transform: `translate(${rnd(-26, 26)}px,-22px) scale(1.5)` }], { duration: 700 }).onfinish = () => n.remove();
+}
+function fight(a, b, now) {
+  bout = { i: -1, next: 0, stop: now + 14000 };
+  // Puca comes in from the left and King from the right, nose to nose.
+  for (const [x, side] of [[a, -1], [b, 1]]) {
+    start(x, 'meet', 14000, now); const s = x.s;
+    x.tx = Math.max(0, Math.min(1, (W / 2 + side * s.body * .82 - s.cw / 2 + s.pad) / Math.max(1, W - s.cw + 2 * s.pad))); x.ty = side < 0 ? .7 : .6; x.dir = x.tx > x.fx ? 1 : -1; x.there = false;
+  }
+}
+function play(now) {
+  const [a, b] = [...actors.values()]; if (!b) return;
+  if (bout) {
+    if (session() || taken(a) || taken(b) || now > bout.stop) { bout = null; for (const x of [a, b]) if (!taken(x)) x.until = 0; return; }
+    if (!a.there || !b.there || now < bout.next) return;
+    a.dir = 1; b.dir = -1; bout.i++;
+    if (bout.i >= MOVES.length) { bout = null; for (const x of [a, b]) { start(x, 'joy', 1300, now); x.then = 'walk'; } return; }
+    bout.next = now + 800;
+    [a, b].forEach((x, i) => { x.mode = MOVES[bout.i][i]; x.since = now; });
+    if (bout.i) { puff(a, b); puff(a, b); }
+    if (bout.i % 3 === 1) say(bout.i % 2 ? a : b, 'Grr!', '');
+    return;
+  }
+  if (now < playAt) return; playAt = now + rnd(16000, 30000);
+  if (calm.matches || session() || [a, b].some(x => taken(x) || x.mode === 'sleep')) return;
+  if (Math.random() < .65) return fight(a, b, now);
+  for (const [x, y] of [[a, b], [b, a]]) { start(x, 'bow', 1500, now); x.dir = y.fx > x.fx ? 1 : -1; x.then = 'joy'; }
+}
+// A butterfly by day and a firefly by night, which the dogs turn to watch.
+const bug = el('canvas', { className: 'prop', width: 28, height: 20 }); bug.setAttribute('aria-hidden', 'true');
+let bugX = 0;
+function flutter(now) {
+  if (calm.matches) { bug.remove(); return; }
+  if (!bug.isConnected) yard.append(bug);
+  const t = now / 1000, open = Math.floor(t * 7) % 2, g = bug.getContext('2d'), y = V * (.42 + .16 * Math.sin(t * .53) + .05 * Math.sin(t * 2.1)); bugX = W * (.5 + .42 * Math.sin(t * .23) + .05 * Math.sin(t * 1.3));
+  g.clearRect(0, 0, 28, 20);
+  if (isDark()) { g.fillStyle = open ? '#fff3a0' : '#c9b84a'; g.fillRect(8, 4, 12, 12); g.fillStyle = '#ffd23f'; g.fillRect(12, 8, 4, 4); }
+  else { g.fillStyle = '#2f7fd8'; if (open) { g.fillRect(0, 0, 10, 10); g.fillRect(18, 0, 10, 10); g.fillRect(4, 10, 6, 6); g.fillRect(18, 10, 6, 6); } else { g.fillRect(6, 0, 4, 16); g.fillRect(18, 0, 4, 16); } g.fillStyle = '#1f2d1c'; g.fillRect(12, 2, 4, 16); }
+  bug.style.cssText = `width:${isDark() ? 10 : 21}px;z-index:900;transform:translate(${bugX.toFixed(1)}px,${y.toFixed(1)}px)`;
+}
+function place(a, now) {
+  const [y0, y1] = floor(), j = joyOf(dogOf(a.id));
+  a.x = a.fx * Math.max(0, W - a.s.cw + 2 * a.s.pad) - a.s.pad;
+  const base = y0 + a.fy * Math.max(0, y1 - y0), hop = a.mode === 'joy' && !calm.matches ? Math.abs(Math.sin((now - a.since) / 170)) * unit * 3 : 0;
+  a.top = base - a.s.ch;
+  a.node.style.transform = `translate(${a.x.toFixed(1)}px,${(a.top - hop).toFixed(1)}px)`; a.node.style.zIndex = 10 + Math.round(base);
+  a.node.classList.toggle('left', a.dir < 0);
+  const rate = { walk: 8, joy: 11, sleep: 1, sniff: 4, scratch: 11, roll: 7, bow: 9, spin: 12, zoom: 15, meet: 13, bone: 4, ball: 4, shake: 12, bark: 6, pounce: 9 }[a.mode] || 2 + j / 14, f = calm.matches ? 1 : Math.floor(now / 1000 * rate) % 4, pose = LOOK[a.mode] || a.mode, key = pose + f;
+  if (key !== a.key) { a.key = key; show(a.cv, a.s, pose, f); }
+}
+let last = performance.now();
+function step(now) {
+  requestAnimationFrame(step);
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (!W) return;
+  if (actors.size) { play(now); flutter(now); }
+  for (const a of actors.values()) {
+    if (now > a.until) decide(a, now);
+    if (a.mode === 'spin') a.dir = Math.floor((now - a.since) / 200) % 2 ? 1 : -1;
+    if (a.mode === 'sniff') a.fx = Math.max(0, Math.min(1, a.fx + a.dir * .02 * dt));
+    if (a.mode === 'sleep' && !calm.matches && now > (a.z || 0)) { a.z = now + 1700; say(a, 'z', 'z'); }
+    if (['sit', 'stand', 'lie'].includes(a.mode) && a.until !== Infinity && !bout && !calm.matches) { const off = bugX - a.x - a.s.cw / 2; if (Math.abs(off) > 40) a.dir = Math.sign(off); }
+    if (['walk', 'zoom', 'meet'].includes(a.mode)) {
+      const j = joyOf(dogOf(a.id)), dx = (a.tx - a.fx) * W, dy = (a.ty - a.fy) * V * .4, len = Math.hypot(dx, dy), go = unit * (5 + j / 12) * ({ zoom: 3.5, meet: 3 }[a.mode] || 1) * dt;
+      if (len < go + 1) { if (a.mode === 'zoom') goal(a); else if (a.mode === 'meet') { a.there = true; a.mode = 'stand'; } else a.until = 0; } else { a.fx += (a.tx - a.fx) * go / len; a.fy += (a.ty - a.fy) * go / len; }
+    }
+    place(a, now);
+  }
+}
+
+/* ---------- the panel ---------- */
+let editing = '', undo = null, toastTimer = 0;
+function toast(text, back) {
+  $('toast').hidden = false; $('toast').firstElementChild.textContent = text; $('toast').lastElementChild.hidden = !back; undo = back;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000);
+}
+$('toast').lastElementChild.onclick = () => { undo?.(); $('toast').hidden = true; render(); };
+
+// One word is fine ("Laundry"), but not a greeting or filler on its own. 3 to 60 characters, 2 for scripts written without spaces.
+const SHORT = 3, LONG = 60;
+const FILLER = new Set('hey hi hello hiya yo sup ok okay k yes no yeah yep nope lol haha hmm um uh test testing asdf qwerty blah stuff thing things something task todo you there the a an and it this that'.split(' '));
+function problem(text) {
+  const spaced = !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/.test(text), words = text.toLowerCase().match(/[\p{L}\p{M}\p{N}']+/gu) || [];
+  if (!/\p{L}/u.test(text)) return 'Use words to say what you will do, like "Laundry" or "Walk the dogs".';
+  if (words.every(w => FILLER.has(w) || /^(.)\1*$/u.test(w) && spaced)) return `"${text.slice(0, 20)}" is not a task yet. Say what you will do, like "Laundry" or "Walk the dogs".`;
+  if (text.length < (spaced ? SHORT : 2)) return `Add a little more detail, at least ${SHORT} characters.`;
+  if (text.length > LONG) return `Keep it to ${LONG} characters or fewer.`;
+  return '';
+}
+function hint(text) { $('hint').hidden = !text; $('hint').textContent = text; $('new').setAttribute('aria-invalid', !!text); }
+
+// A line that turns into a text box when pressed.
+function editable(id, field, label) {
+  const d = taskOf(id);
+  if (editing !== id) return el('button', { type: 'button', className: 'txt', textContent: d.text, ariaLabel: `Edit ${d.text}`, onclick: () => { editing = id; render(); const i = $('edit'); i.focus(); i.select(); } });
+  const input = el('input', { type: 'text', id: 'edit', value: d[field], maxLength: LONG, ariaLabel: label });
+  const end = keep => { if (editing !== id) return; editing = ''; const v = input.value.trim(); const bad = v && v !== d[field] && problem(v); if (keep && v && v !== d[field] && !bad) patch(id, { [field]: v }); render(); if (keep && bad) toast(bad + ' The old name was kept.'); };
+  input.onblur = () => end(true); input.onkeydown = e => { if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); };
+  return input;
+}
+function taskRow(t) {
+  const done = isDone(t), box = el('input', { type: 'checkbox', id: 'c-' + t.id, checked: done, ariaLabel: t.text });
+  box.onchange = () => { check(t.id, box.checked, box); $('c-' + t.id)?.focus({ preventScroll: true }); };
+  return el('li', { className: done ? 'done' : '' }, el('label', { className: 'hit' }, box), editable(t.id, 'text', 'Edit task'),
+    el('small', { textContent: t.daily ? 'Daily' : '' }),
+    el('button', { type: 'button', className: 'plain x', textContent: '\u00d7', ariaLabel: `Delete ${t.text}`, onclick: () => { const keep = docs.get(t.id), base = EVERYDAY.some(e => e.id === t.id); save(t.id, base ? { ...taskOf(t.id), gone: true } : null); render(); toast('Task deleted.', () => save(t.id, keep || null)); } }));
+}
+function render() {
+  if (!ready) return;
+  // Leave a text box alone while someone is typing in it.
+  if (editing && document.activeElement?.id === 'edit' && taskOf(editing)) { sync(); return; }
+  $('load').hidden = true; $('list').hidden = false; sync();
+  const tasks = tasksNow(), now = tasks.filter(t => t.daily || !t.done || t.done === today()), old = tasks.filter(t => !now.includes(t)), left = now.filter(t => !isDone(t));
+  $('sum').textContent = !now.length ? 'Puca and King are waiting for something to do.' : left.length ? `${left.length} ${left.length === 1 ? 'task' : 'tasks'} left, ${now.length - left.length} done today` : 'All done. Puca and King got spoiled today.';
+  drawFocus();
+  $('tasks').replaceChildren(...left.concat(now.filter(isDone)).map(taskRow)); $('none').hidden = !!now.length;
+  $('old').hidden = !old.length; $('old').firstElementChild.textContent = `Finished before today (${old.length})`;
+  $('old').lastElementChild.replaceChildren(...old.reverse().slice(0, 100).map(t => el('li', { textContent: t.text })));
+  $('pack').replaceChildren(...dogs().map(d => {
+    const j = joyOf(d), bar = el('i'); bar.style.width = j + '%';
+    return el('div', {}, el('b', { textContent: d.name }), el('div', { className: 'bar' }, bar), el('small', { textContent: `${mood(j)}, ${d.treats} ${d.treats === 1 ? 'treat' : 'treats'}` }));
+  }));
+}
+
+$('mins').onclick = e => { const m = e.target.dataset.m; if (m) { $('len').value = m; drawFocus(); } };
+$('len').oninput = drawFocus;
+$('set').onsubmit = e => {
+  e.preventDefault();
+  if (session()) return;
+  try { audio ||= new AudioContext(); audio.resume(); } catch {}
+  const mins = Math.max(5, Math.min(180, Math.round(+$('len').value) || 25)), at = Date.now();
+  save(uid('f'), { k: 'focus', mins, at, end: at + mins * 6e4, done: '' });
+  settle(); render(); $('stop').focus({ preventScroll: true });
+};
+$('stop').onclick = () => {
+  const f = session(); if (!f) return;
+  const keep = docs.get(f.id); save(f.id, null); settle(); render();
+  toast('Focus stopped, so no treat this time.', () => { if (!session()) { save(f.id, keep); settle(); } });
+};
+$('new').oninput = () => { if (!$('hint').hidden && (!$('new').value || !problem($('new').value.trim()))) hint(''); };
+$('add').onsubmit = e => {
+  e.preventDefault();
+  const text = $('new').value.trim().replace(/\s+/g, ' '), bad = problem(text);
+  hint(bad); if (bad) return $('new').focus();
+  save(uid('t'), { k: 'task', text, daily: $('every').checked, done: '', fed: '', at: Date.now() });
+  $('new').value = ''; render(); $('new').focus();
+};
+
+/* ---------- start ---------- */
+function resize() {
+  const w = yard.clientWidth, h = yard.clientHeight; if (!w || (w === W && h === H)) return;
+  W = w; H = h; V = $('panel').offsetTop; unit = Math.max(3.6, Math.min(7.5, Math.min(V / 40, W / 58))); scenery(); sync();
+}
+const sizer = new ResizeObserver(resize); sizer.observe(yard); resize();
+const themer = new MutationObserver(scenery); themer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', scenery);
+setInterval(render, 60000); setInterval(tick, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); tick(); } });
+requestAnimationFrame(step);
+useBrowser();
+navigator.storage?.persist?.().catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
