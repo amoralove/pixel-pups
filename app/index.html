@@ -43,7 +43,7 @@ input[type=checkbox]{appearance:none;flex:none;width:28px;height:28px;margin:0;b
 input[type=checkbox]:checked{background:var(--go);border-color:var(--go)}
 input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid var(--ongo);border-width:0 4px 4px 0;transform:translateY(-2px) rotate(45deg)}
 .chk input{width:22px;height:22px}.chk input:checked::after{width:5px;height:10px;border-width:0 3px 3px 0}
-#myh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:26px}#dogcard .tasks{color:var(--ink)}#dogcard .tasks li:last-child{border:0}#dogpotty .potty{padding-bottom:12px}#myh small{font:14px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--soft)}.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px}
+#myh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:26px}#dogcard .tasks{color:var(--ink)}#dogcard .tasks li:last-child{border:0}#whenrow{display:flex;align-items:center;gap:10px;min-height:44px}#when{min-height:44px;padding:6px 8px;border:2px solid var(--line);border-radius:4px;background:var(--field)}#when option{background:var(--bg);color:var(--ink)}#dogcard .free{padding:4px 0 14px;color:var(--soft)}#myh small{font:14px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--soft)}.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px}
 #hint{grid-column:1/-1;margin:2px 0;font-size:15px;font-weight:700}#new[aria-invalid=true]{border-color:var(--ink)}
 ul{list-style:none;margin:0;padding:0}
 .tasks li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-height:56px}
@@ -69,7 +69,7 @@ ul{list-style:none;margin:0;padding:0}
 :is(#cpa,#dogcard,#goals){border:3px solid var(--line);border-radius:4px;background:var(--field);padding:10px 12px 0;margin:0 0 20px}
 :is(#cpa,#dogcard,#goals) p{margin:0}:is(#cpa,#dogcard,#goals) .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}:is(#cpa,#dogcard,#goals) small{font-size:14px;color:var(--soft)}
 .next{display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 0;cursor:pointer}.next b,.next small{display:block;line-height:1.3}
-:is(#cpa,#dogcard,#goals) details{margin:0;border-top:1px solid var(--line)}#cpa .part{color:var(--ink)}#cpa .part summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;line-height:1.3}#cpa .part summary span{flex:1}#cpa .part summary small{white-space:nowrap}#cpa .part li:last-child{border:0}
+:is(#cpa,#dogcard,#goals) details{margin:0;border-top:1px solid var(--line)}:is(#cpa,#dogcard) .part{color:var(--ink)}:is(#cpa,#dogcard) .part summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;line-height:1.3}:is(#cpa,#dogcard) .part summary span{flex:1}:is(#cpa,#dogcard) .part summary small{white-space:nowrap}:is(#cpa,#dogcard) .part li:last-child{border:0}
 .hex{flex:none;display:grid;place-items:center;width:28px;height:30px;font:700 16px/1 system-ui,sans-serif;background:var(--line);color:var(--ink);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.hex.done{background:#2f9e6e;color:#fff}.hex.now{background:#ffc861;color:#3a2a08}
 :is(#cpa,#dogcard,#goals) .fin{padding:12px 0}
 #cpa li{display:flex;align-items:center;gap:4px;min-height:48px;border-bottom:1px solid var(--line)}#cpa li label{flex:1;display:flex;gap:10px;align-items:center;min-height:48px;cursor:pointer;line-height:1.3;font-size:15px}
@@ -102,10 +102,8 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
     <section id="dogcard" aria-labelledby="dogh">
       <p class="top"><b id="dogh">Puca and King</b><small id="dogn"></small></p>
       <div class="bar"><i></i></div>
-      <label class="next" id="dognow"><input type="checkbox" id="dogbox"><span><b></b><small></small></span></label>
-      <div id="dogpotty"></div>
       <p class="fin" id="dogdone" hidden>Puca and King are all taken care of today.</p>
-      <details id="dogall"><summary>All dog tasks</summary><ul class="tasks" id="dogtasks"></ul></details>
+      <div id="dogparts"></div>
     </section>
     <h2 id="myh"><span>My day</span><small id="myn"></small></h2>
     <section id="cpa" aria-labelledby="cpah">
@@ -121,7 +119,7 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
       <input type="text" id="new" aria-label="New task" placeholder="Add a task, like Walk the dogs" maxlength="60" autocomplete="off" enterkeyhint="done" aria-describedby="hint">
       <button class="btn">Add</button>
       <p id="hint" role="status" hidden></p>
-      <div class="opts"><label class="chk"><input type="checkbox" id="every"> Repeat every day</label><label class="chk"><input type="checkbox" id="fordogs"> For the dogs</label></div>
+      <div class="opts"><label class="chk"><input type="checkbox" id="every"> Repeat every day</label><label class="chk"><input type="checkbox" id="fordogs"> For the dogs</label><label id="whenrow" hidden>When <select id="when"><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="night">Night</option><option value="any" selected>Any time</option></select></label></div>
     </form>
     <section id="goals" aria-labelledby="goalh">
       <p class="top"><b id="goalh">2027 goals</b><small id="goaln"></small></p>
@@ -495,7 +493,7 @@ function drawCpa() {
   for (const x of STEPS) {
     if (x.part !== part) {
       part = x.part; const name = part, own = STEPS.filter(y => y.part === name), k = own.filter(y => done[y.id]).length, state = k === own.length ? 'done' : k || own.includes(next) ? 'now' : '';
-      const head = el('summary', {}, el('i', { className: 'hex ' + state, textContent: { done: '\u2713', now: '\u2013' }[state] || '\u00b7', ariaHidden: 'true' }), el('span', { textContent: name }), el('small', { textContent: state === 'done' ? 'Done' : `${k} of ${own.length}` }));
+      const head = hexHead(state, name, state === 'done' ? 'Done' : `${k} of ${own.length}`);
       const box = el('details', { className: 'part', open: partOpen.get(name) ?? own.includes(next) }, head, ul = el('ul'));
       head.onclick = () => partOpen.set(name, !box.open); kids.push(box);
     }
@@ -567,7 +565,7 @@ function cleanRecord([id, d] = []) {
   if (d.k === 'dog') { const own = PAIR.find(x => x[0] === id); return own && [id, { k: 'dog', name: own[1], breed: own[2], at, joy: num(d.joy, 10, 100, 55), joyAt: Math.min(num(d.joyAt, 0, 1e14, Date.now()), Date.now()), treats: Math.round(num(d.treats, 0, 1e6, 0)) }]; }
   if (d.k === 'task' && text) {
     const t = { k: 'task', text, daily: !!d.daily, done: str(d.done, 10), fed: str(d.fed, 20), at };
-    if (d.dog) t.dog = true; if (d.gone) t.gone = true;
+    if (d.dog) t.dog = true; if (d.gone) t.gone = true; if (DAY.some(x => x[0] === d.when)) t.when = d.when;
     if (Array.isArray(d.potty?.got)) t.potty = { on: str(d.potty.on, 10), got: ['king-pee', 'king-poop', 'puca-pee', 'puca-poop'].filter(x => d.potty.got.includes(x)) };
     return [id, t];
   }
@@ -854,40 +852,50 @@ function editable(id, field, label) {
   input.onblur = () => end(true); input.onkeydown = e => { if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); };
   return input;
 }
-// The order of the dogs' day, so the next thing to do comes first. Anything added goes last.
-const DOGDAY = ['morning walk', 'pup breakfast', 'afternoon walk', 'pup dinner', 'night walk'];
-const slot = t => { const i = [t.id.slice(8).replace(/-/g, ' '), t.text.trim().toLowerCase()].map(x => DOGDAY.indexOf(x)).find(i => i >= 0); return i ?? DOGDAY.length; };
+// The dogs' day in three parts, in order. Anything added says when it belongs, or shows under Any time.
+const DAY = [['morning', 'Morning', ['morning walk', 'pup breakfast']], ['afternoon', 'Afternoon', ['afternoon walk']], ['night', 'Night', ['pup dinner', 'night walk']], ['any', 'Any time', []]];
+const DOGDAY = DAY.flatMap(x => x[2]), usual = t => [t.id.slice(8).replace(/-/g, ' '), t.text.trim().toLowerCase()].find(x => DOGDAY.includes(x));
+const whenOf = t => DAY.some(x => x[0] === t.when) ? t.when : DAY.find(x => x[2].includes(usual(t)))?.[0] || 'any';
+const slot = t => DAY.findIndex(x => x[0] === whenOf(t)) * 100 + (usual(t) ? DOGDAY.indexOf(usual(t)) : 50);
 const dogTasks = now => now.filter(forDogs).sort((a, b) => slot(a) - slot(b));
 const nextDog = () => dogTasks(tasksNow()).find(t => !isDone(t));
+const dogOpen = new Map(); // parts opened or closed by hand today
 function finishDog(id, node, potty) {
   check(id, true, node); const next = nextDog();
   toast(next ? `Done. Next: ${next.text}.` : 'All dog tasks are done for today.', () => { check(id, false, node); if (potty) patch(id, { potty }); });
 }
+const hexHead = (state, name, count) => el('summary', {}, el('i', { className: 'hex ' + state, textContent: { done: '\u2713', now: '\u2013' }[state] || '\u00b7', ariaHidden: 'true' }), el('span', { textContent: name }), el('small', { textContent: count }));
 function drawDogs(own) {
-  const next = own.find(t => !isDone(t)), n = own.filter(isDone).length, walk = next && isWalk(next);
+  const next = own.find(t => !isDone(t)), n = own.filter(isDone).length;
   $('dogcard').hidden = !own.length; $('dogn').textContent = `${n} of ${own.length} done today`; $('dogcard').querySelector('.bar i').style.width = n / (own.length || 1) * 100 + '%';
-  $('dognow').hidden = !next; $('dogdone').hidden = !!next; $('dogbox').checked = false;
-  if (next) { $('dognow').querySelector('b').textContent = next.text; $('dognow').querySelector('small').textContent = walk ? `${pottyOf(next).length} of 4 pee and poop` : next.daily ? 'Every day' : 'Just once'; }
-  $('dogpotty').replaceChildren(...(walk ? [pottyRow(next, 'n')] : []));
+  $('dogdone').hidden = !!next;
+  $('dogparts').replaceChildren(...DAY.flatMap(([key, name]) => {
+    const mine = own.filter(t => whenOf(t) === key), k = mine.filter(isDone).length;
+    if (!mine.length && key === 'any') return [];
+    const state = !mine.length ? '' : k === mine.length ? 'done' : k || mine.includes(next) || mine.some(t => pottyOf(t).length) ? 'now' : '';
+    const head = hexHead(state, name, !mine.length ? 'Free' : state === 'done' ? 'Done' : `${k} of ${mine.length}`);
+    const box = el('details', { className: 'part', open: dogOpen.get(key) ?? mine.includes(next) }, head, mine.length ? el('ul', { className: 'tasks' }, ...mine.map(taskRow)) : el('p', { className: 'free', textContent: key === 'afternoon' && isWorkday() ? 'No afternoon walk on workdays.' : 'Nothing here today.' }));
+    head.onclick = () => dogOpen.set(key, !box.open); return [box];
+  }));
 }
-$('dogbox').onchange = () => { const t = nextDog(); if (t) finishDog(t.id, $('dogbox')); };
+$('fordogs').onchange = () => { $('whenrow').hidden = !$('fordogs').checked; };
 function pottyTick(id, what, button) {
   const t = { id, ...taskOf(id) }, had = pottyOf(t), got = had.includes(what) ? had.filter(x => x !== what) : [...had, what];
   patch(id, { potty: { on: today(), got } });
   // All four means the walk is finished too.
   if (got.length === 4 && !isDone(t)) finishDog(id, button, { on: today(), got: had }); else render();
 }
-function pottyRow(t, pre = 'p') {
+function pottyRow(t) {
   const got = pottyOf(t);
   return el('div', { className: 'potty' }, ...['King', 'Puca'].map(name => el('div', {}, el('b', { textContent: name }), ...['Pee', 'Poop'].map(kind => {
-    const what = `${name}-${kind}`.toLowerCase(), b = el('button', { type: 'button', id: `${pre}-${t.id}-${what}`, textContent: kind, ariaLabel: `${name} ${kind.toLowerCase()}, ${t.text}`, ariaPressed: String(got.includes(what)) });
+    const what = `${name}-${kind}`.toLowerCase(), b = el('button', { type: 'button', id: `p-${t.id}-${what}`, textContent: kind, ariaLabel: `${name} ${kind.toLowerCase()}, ${t.text}`, ariaPressed: String(got.includes(what)) });
     b.onclick = () => { pottyTick(t.id, what, b); $(b.id)?.focus({ preventScroll: true }); };
     return b;
   }))));
 }
 function taskRow(t) {
   const walk = isWalk(t), done = isDone(t), box = el('input', { type: 'checkbox', id: 'c-' + t.id, checked: done, ariaLabel: t.text });
-  box.onchange = () => { check(t.id, box.checked, box); $('c-' + t.id)?.focus({ preventScroll: true }); };
+  box.onchange = () => { box.checked && forDogs(t) ? finishDog(t.id, box) : check(t.id, box.checked, box); $('c-' + t.id)?.focus({ preventScroll: true }); };
   return el('li', { className: (done ? 'done' : '') + (walk ? ' walk' : '') }, el('label', { className: 'hit' }, box), editable(t.id, 'text', 'Edit task'),
     el('small', { textContent: walk ? `${pottyOf(t).length} of 4` : t.daily ? 'Daily' : '' }),
     el('button', { type: 'button', className: 'plain x', textContent: '\u00d7', ariaLabel: `Delete ${t.text}`, onclick: () => { const keep = docs.get(t.id), base = EVERYDAY.some(e => e.id === t.id); save(t.id, base ? { ...taskOf(t.id), gone: true } : null); render(); toast('Task deleted.', () => save(t.id, keep || null)); } }), walk ? pottyRow(t) : '');
@@ -902,11 +910,12 @@ function render() {
   const tasks = tasksNow(), now = tasks.filter(t => t.daily || !t.done || t.done === today()), old = tasks.filter(t => !now.includes(t)), left = now.filter(t => !isDone(t));
   $('sum').textContent = !now.length ? 'Puca and King are waiting for something to do.' : left.length ? `${left.length} ${left.length === 1 ? 'task' : 'tasks'} left, ${now.length - left.length} done today` : 'All done. Puca and King got spoiled today.';
   drawFocus(); drawCpa(); drawGoals(); drawBackup();
+  if (shownDay !== today()) dogOpen.clear();
   shownDay = today();
-  for (const [list, count, own] of [['dogtasks', '', dogTasks(now)], ['mytasks', 'myn', now.filter(t => !forDogs(t))]]) {
-    $(list).replaceChildren(...own.filter(t => !isDone(t)).concat(own.filter(isDone)).map(taskRow));
-    if (!count) drawDogs(own); else $(count).textContent = own.length ? `${own.filter(isDone).length} of ${own.length} done` : '';
-  }
+  drawDogs(dogTasks(now));
+  const mine = now.filter(t => !forDogs(t));
+  $('mytasks').replaceChildren(...mine.filter(t => !isDone(t)).concat(mine.filter(isDone)).map(taskRow));
+  $('myn').textContent = mine.length ? `${mine.filter(isDone).length} of ${mine.length} done` : '';
   $('none').hidden = !!now.length;
   $('old').hidden = !old.length; $('old').firstElementChild.textContent = `Finished before today (${old.length})`;
   $('old').lastElementChild.replaceChildren(...old.reverse().slice(0, 100).map(t => el('li', { textContent: t.text })));
@@ -936,7 +945,7 @@ $('add').onsubmit = e => {
   e.preventDefault();
   const text = $('new').value.trim().replace(/\s+/g, ' '), bad = problem(text);
   hint(bad); if (bad) return $('new').focus();
-  save(uid('t'), { k: 'task', text, daily: $('every').checked, dog: $('fordogs').checked, done: '', fed: '', at: Date.now() });
+  save(uid('t'), { k: 'task', text, daily: $('every').checked, dog: $('fordogs').checked, ...($('fordogs').checked && { when: $('when').value }), done: '', fed: '', at: Date.now() });
   $('new').value = ''; render(); $('new').focus();
 };
 
