@@ -86,6 +86,7 @@ ul{list-style:none;margin:0;padding:0}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1f2d1c;color:#fff;padding:4px 6px 4px 16px;border-radius:4px;display:flex;align-items:center;gap:8px;z-index:4000;width:max-content;max-width:calc(100vw - 32px);min-height:48px;border:1px solid #56654f}
 #toast button{background:none;border:0;color:var(--sun);font-weight:700;min-height:44px;padding:0 12px;cursor:pointer}
 details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0;cursor:pointer}
+#backup p{margin:0 0 10px}#backup #copyhint{margin-top:10px;font-weight:700;color:var(--ink)}#copyask{border:3px solid var(--line);border-radius:4px;background:var(--field);padding:12px;margin-top:10px;color:var(--ink)}
 #note{font-size:14px;color:var(--soft);margin-top:24px}
 </style>
 </head>
@@ -145,6 +146,15 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
       <p id="sofar"></p>
     </details>
     <details id="old"><summary></summary><ul></ul></details>
+    <details id="backup"><summary>Backup</summary>
+      <p>Save a copy of everything: tasks, goals, CPA steps and treats. Keep it in Files, iCloud or Google Drive, not only on this phone.</p>
+      <p id="lastcopy"></p>
+      <button type="button" class="btn" id="copyout">Save a backup</button>
+      <button type="button" class="plain" id="copyin">Load a backup</button>
+      <input type="file" id="copyfile" accept=".txt,.json,text/plain,application/json" aria-label="Backup file" hidden>
+      <div id="copyask" role="group" aria-labelledby="copysay" hidden><p id="copysay"></p><button type="button" class="btn" id="copyyes">Replace what is here</button><button type="button" class="plain" id="copyno">Cancel</button></div>
+      <p id="copyhint" role="status" hidden></p>
+    </details>
   </div>
   <p id="note"></p>
 </main>
@@ -544,6 +554,69 @@ $('goalform').onsubmit = e => {
   $('goaltext').value = $('goalto').value = ''; $('goaladd').open = false; render(); toast('Goal added.');
 };
 
+/* ---------- backup: a file the owner keeps, nothing is sent anywhere by the app ---------- */
+const COPIED = 'pixel-pups-backup';
+let incoming = null;
+const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+const longDay = d => d.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+const copyHint = text => { $('copyhint').hidden = !text; $('copyhint').textContent = text; };
+// Only known records with sensible values are read back, so a damaged or wrong file cannot break the app.
+function cleanRecord([id, d] = []) {
+  if (typeof id !== 'string' || !/^[\w-]{1,80}$/.test(id) || !d || typeof d !== 'object') return null;
+  const num = (v, lo, hi, or) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : or, str = (v, n = 60) => typeof v === 'string' ? v.slice(0, n) : '', at = num(d.at, 0, 1e14, 0), text = str(d.text).trim();
+  if (d.k === 'dog') { const own = PAIR.find(x => x[0] === id); return own && [id, { k: 'dog', name: own[1], breed: own[2], at, joy: num(d.joy, 10, 100, 55), joyAt: Math.min(num(d.joyAt, 0, 1e14, Date.now()), Date.now()), treats: Math.round(num(d.treats, 0, 1e6, 0)) }]; }
+  if (d.k === 'task' && text) {
+    const t = { k: 'task', text, daily: !!d.daily, done: str(d.done, 10), fed: str(d.fed, 20), at };
+    if (d.dog) t.dog = true; if (d.gone) t.gone = true;
+    if (Array.isArray(d.potty?.got)) t.potty = { on: str(d.potty.on, 10), got: ['king-pee', 'king-poop', 'puca-pee', 'puca-poop'].filter(x => d.potty.got.includes(x)) };
+    return [id, t];
+  }
+  if (d.k === 'goal' && text) return [id, { k: 'goal', text, to: num(d.to, 0, 1e6, 0), n: num(d.n, 0, 1e6, 0), done: str(d.done, 10), at }];
+  if (d.k === 'cpa' && id === CPA && d.done && typeof d.done === 'object') return [id, { k: 'cpa', done: Object.fromEntries(STEPS.filter(x => str(d.done[x.id])).map(x => [x.id, str(d.done[x.id], 10)])) }];
+  if (d.k === 'focus' && str(d.done)) return [id, { k: 'focus', mins: num(d.mins, 0, 180, 0), at, end: num(d.end, 0, 1e14, 0), done: str(d.done, 10) }];
+  return null;
+}
+function drawBackup() {
+  const at = +localStorage.getItem(COPIED), old = at && Date.now() - at > 30 * 864e5;
+  $('lastcopy').textContent = at ? `Last backup: ${longDay(new Date(at))}.${old ? ' Time for a new one.' : ''}` : 'No backup saved from this device yet.';
+}
+$('copyout').onclick = async () => {
+  copyHint('');
+  // A focus session still running is left out.
+  const rows = [...docs].filter(([, d]) => d.k !== 'focus' || d.done), text = JSON.stringify({ app: KEY, version: 1, saved: Date.now(), records: rows }, null, 1);
+  const file = new File([text], `puca-and-king-${today()}.txt`, { type: 'text/plain' }), phone = matchMedia('(pointer: coarse)').matches;
+  let sent = false;
+  if (phone && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); sent = true; } catch (e) { if (e.name === 'AbortError') return copyHint('No backup was saved.'); }
+  }
+  if (!sent) { const url = URL.createObjectURL(file), a = el('a', { href: url, download: file.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+  try { localStorage.setItem(COPIED, Date.now()); } catch {}
+  drawBackup(); copyHint(sent ? 'Backup saved.' : `Backup downloaded as ${file.name}.`);
+};
+$('copyin').onclick = () => { copyHint(''); if (session()) return copyHint('Finish or stop your focus session first.'); $('copyfile').value = ''; $('copyfile').click(); };
+$('copyfile').onchange = async () => {
+  const file = $('copyfile').files[0]; incoming = null; $('copyask').hidden = true; if (!file) return;
+  try {
+    if (file.size > 5e6) throw 0;
+    const data = JSON.parse(await file.text()); if (data.app !== KEY || data.version !== 1 || !Array.isArray(data.records)) throw 0;
+    const rows = data.records.map(x => Array.isArray(x) ? cleanRecord(x) : null).filter(Boolean); if (!rows.length) throw 0;
+    incoming = rows;
+    const of = k => rows.filter(x => x[1].k === k), treats = Math.max(0, ...of('dog').map(x => x[1].treats)), when = Number.isFinite(data.saved) ? ` from ${longDay(new Date(data.saved))}` : '';
+    $('copysay').textContent = `This backup${when} has ${plural(treats, 'treat')} for each dog, ${plural(of('goal').length, 'goal')} and ${plural(Object.keys(of('cpa')[0]?.[1].done || {}).length, 'CPA step')} done. Loading it replaces everything in the app on this device.`;
+    $('copyask').hidden = false; $('copyyes').focus({ preventScroll: true });
+  } catch { copyHint('That file is not a Puca and King backup, or it is damaged. Nothing was changed.'); }
+};
+$('copyno').onclick = () => { incoming = null; $('copyask').hidden = true; };
+function putBack(rows) {
+  docs = new Map(rows); editing = '';
+  for (const a of actors.values()) a.age = undefined; // no "I grew!" for a size they already were
+  store.write().catch(() => toast('That could not be saved on this device.')); render();
+}
+$('copyyes').onclick = () => {
+  if (!incoming || session()) return;
+  const before = [...docs]; putBack(incoming); incoming = null; $('copyask').hidden = true; toast('Backup loaded.', () => putBack(before));
+};
+
 /* ---------- focus timer: kept as start and end times, so it survives a reload ---------- */
 const session = () => all('focus').find(f => !f.done);
 let audio = null, lenSet = false;
@@ -828,7 +901,7 @@ function render() {
   $('load').hidden = true; $('list').hidden = false; sync();
   const tasks = tasksNow(), now = tasks.filter(t => t.daily || !t.done || t.done === today()), old = tasks.filter(t => !now.includes(t)), left = now.filter(t => !isDone(t));
   $('sum').textContent = !now.length ? 'Puca and King are waiting for something to do.' : left.length ? `${left.length} ${left.length === 1 ? 'task' : 'tasks'} left, ${now.length - left.length} done today` : 'All done. Puca and King got spoiled today.';
-  drawFocus(); drawCpa(); drawGoals();
+  drawFocus(); drawCpa(); drawGoals(); drawBackup();
   shownDay = today();
   for (const [list, count, own] of [['dogtasks', '', dogTasks(now)], ['mytasks', 'myn', now.filter(t => !forDogs(t))]]) {
     $(list).replaceChildren(...own.filter(t => !isDone(t)).concat(own.filter(isDone)).map(taskRow));
