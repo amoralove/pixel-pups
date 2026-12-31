@@ -18,7 +18,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;position:relative;overflow:hidden}
 h1,h2{font-family:"Pixelify Sans","Courier New",monospace;line-height:1.05;margin:0;font-weight:700}
-h1{font-size:34px}h2{font-size:23px;margin:26px 0 8px}
+h1{font-size:34px;margin-top:14px}h2{font-size:23px;margin:26px 0 8px}
 #yard{position:absolute;inset:0;overflow:hidden;background:var(--grass);user-select:none;-webkit-user-select:none}
 #ground,.prop{position:absolute;left:0;top:0;image-rendering:pixelated}
 #ground{width:100%;height:100%}
@@ -43,20 +43,21 @@ input[type=checkbox]{appearance:none;flex:none;width:28px;height:28px;margin:0;b
 input[type=checkbox]:checked{background:var(--go);border-color:var(--go)}
 input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid var(--ongo);border-width:0 4px 4px 0;transform:translateY(-2px) rotate(45deg)}
 .chk input{width:22px;height:22px}.chk input:checked::after{width:5px;height:10px;border-width:0 3px 3px 0}
+#dogh,#myh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:26px}#dogh{margin-top:18px}#myh{margin-top:32px}#dogh small,#myh small{font:14px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--soft)}.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px}
 #hint{grid-column:1/-1;margin:2px 0;font-size:15px;font-weight:700}#new[aria-invalid=true]{border-color:var(--ink)}
 ul{list-style:none;margin:0;padding:0}
-#tasks li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-height:56px}
-#tasks .hit{display:grid;place-items:center;width:44px;height:48px;margin-left:-8px;cursor:pointer;flex:none}
-#tasks .txt{flex:1;text-align:start;background:none;border:0;padding:12px 4px;cursor:text;overflow-wrap:anywhere}
-#tasks .done .txt{text-decoration:line-through;color:var(--soft)}
-#tasks .x{width:44px;padding:0;font-size:24px;line-height:1;text-decoration:none}
-#tasks small{color:var(--soft);font-size:13px;white-space:nowrap}
-#tasks li.walk{flex-wrap:wrap;padding-bottom:10px}#tasks .walk .txt{flex:1 1 0}
+.tasks li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-height:56px}
+.tasks .hit{display:grid;place-items:center;width:44px;height:48px;margin-left:-8px;cursor:pointer;flex:none}
+.tasks .txt{flex:1;text-align:start;background:none;border:0;padding:12px 4px;cursor:text;overflow-wrap:anywhere}
+.tasks .done .txt{text-decoration:line-through;color:var(--soft)}
+.tasks .x{width:44px;padding:0;font-size:24px;line-height:1;text-decoration:none}
+.tasks small{color:var(--soft);font-size:13px;white-space:nowrap}
+.tasks li.walk{flex-wrap:wrap;padding-bottom:10px}.tasks .walk .txt{flex:1 1 0}
 .potty{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}.potty div{display:flex;align-items:center;gap:5px}.potty b{font-size:14px;margin-right:2px}
 .potty button{flex:1;min-height:44px;padding:0 4px;border:2px solid var(--line);border-radius:4px;background:var(--field);font-size:14px;cursor:pointer}
 .potty button[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--ongo);font-weight:700}
 .empty{color:var(--soft);padding:16px 0;margin:0}
-#pack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 20px}
+#pack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}
 #pack>div{padding:10px 12px;border:3px solid var(--line);border-radius:4px;background:var(--field)}
 #pack p{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:6px}#pack small{font-size:13px;color:var(--soft)}
 .bar{height:10px;background:var(--line);margin:6px 0 2px;border-radius:2px;overflow:hidden}
@@ -88,7 +89,14 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
   <p id="load" role="status">Calling the dogs…</p>
 
   <div id="list" hidden>
-    <div id="pack" role="group" aria-label="How happy they are"></div>
+    <h1>Today</h1>
+    <p id="sum" aria-live="polite"></p>
+    <section aria-labelledby="dogh">
+      <h2 id="dogh"><span>Puca and King</span><small id="dogn"></small></h2>
+      <div id="pack" role="group" aria-label="How happy they are"></div>
+      <ul class="tasks" id="dogtasks"></ul>
+    </section>
+    <h2 id="myh"><span>My day</span><small id="myn"></small></h2>
     <section id="cpa" aria-labelledby="cpah">
       <p class="top"><b id="cpah">CPA: ISC</b><small id="cpan"></small></p>
       <div class="bar"><i></i></div>
@@ -96,15 +104,13 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
       <p id="cpadone" hidden>Every ISC step is done. Puca and King are very proud.</p>
       <details id="cpaall"><summary>All steps</summary><div></div></details>
     </section>
-    <h1>Today</h1>
-    <p id="sum" aria-live="polite"></p>
-    <ul id="tasks"></ul>
+    <ul class="tasks" id="mytasks"></ul>
     <p class="empty" id="none">Nothing here yet. Every task you finish is a treat for Puca and one for King.</p>
     <form id="add">
       <input type="text" id="new" aria-label="New task" placeholder="Add a task, like Walk the dogs" maxlength="60" autocomplete="off" enterkeyhint="done" aria-describedby="hint">
       <button class="btn">Add</button>
       <p id="hint" role="status" hidden></p>
-      <label class="chk"><input type="checkbox" id="every"> Repeat every day</label>
+      <div class="opts"><label class="chk"><input type="checkbox" id="every"> Repeat every day</label><label class="chk"><input type="checkbox" id="fordogs"> For the dogs</label></div>
     </form>
     <details class="focus" id="focus"><summary>Focus timer</summary>
       <form id="set">
@@ -353,6 +359,9 @@ const taskOf = id => { const base = EVERYDAY.find(t => t.id === id), own = docs.
 const WALKS = ['Morning walk', 'Afternoon walk', 'Night walk'].map(x => x.toLowerCase());
 const AFTERNOON = 't-every-afternoon-walk';
 const isWalk = t => t.daily && (WALKS.includes(t.id.slice(8).replace(/-/g, ' ')) || WALKS.includes(t.text.trim().toLowerCase()));
+// What goes in the dogs' section: walks, their meals, and anything added as "For the dogs".
+const MEALS = ['pup breakfast', 'pup dinner'];
+const forDogs = t => !!t.dog || isWalk(t) || MEALS.includes(t.id.slice(8).replace(/-/g, ' ')) || (t.daily && MEALS.includes(t.text.trim().toLowerCase()));
 const pottyOf = t => t.potty?.on === today() ? t.potty.got : [];
 // Monday to Friday there are two walks, so the afternoon one waits for the weekend.
 const isWorkday = () => { const d = new Date().getDay(); return d > 0 && d < 6; };
@@ -685,6 +694,7 @@ function taskRow(t) {
     el('small', { textContent: walk ? `${pottyOf(t).length} of 4` : t.daily ? 'Daily' : '' }),
     el('button', { type: 'button', className: 'plain x', textContent: '\u00d7', ariaLabel: `Delete ${t.text}`, onclick: () => { const keep = docs.get(t.id), base = EVERYDAY.some(e => e.id === t.id); save(t.id, base ? { ...taskOf(t.id), gone: true } : null); render(); toast('Task deleted.', () => save(t.id, keep || null)); } }), walk ? pottyRow(t) : '');
 }
+let shownDay = '';
 function render() {
   if (!ready) return;
   // Leave a text box alone while someone is typing in it.
@@ -693,7 +703,12 @@ function render() {
   const tasks = tasksNow(), now = tasks.filter(t => t.daily || !t.done || t.done === today()), old = tasks.filter(t => !now.includes(t)), left = now.filter(t => !isDone(t));
   $('sum').textContent = !now.length ? 'Puca and King are waiting for something to do.' : left.length ? `${left.length} ${left.length === 1 ? 'task' : 'tasks'} left, ${now.length - left.length} done today` : 'All done. Puca and King got spoiled today.';
   drawFocus(); drawCpa();
-  $('tasks').replaceChildren(...left.concat(now.filter(isDone)).map(taskRow)); $('none').hidden = !!now.length;
+  shownDay = today();
+  for (const [list, count, own] of [['dogtasks', 'dogn', now.filter(forDogs)], ['mytasks', 'myn', now.filter(t => !forDogs(t))]]) {
+    $(list).replaceChildren(...own.filter(t => !isDone(t)).concat(own.filter(isDone)).map(taskRow));
+    $(count).textContent = own.length ? `${own.filter(isDone).length} of ${own.length} done` : '';
+  }
+  $('none').hidden = !!now.length;
   $('old').hidden = !old.length; $('old').firstElementChild.textContent = `Finished before today (${old.length})`;
   $('old').lastElementChild.replaceChildren(...old.reverse().slice(0, 100).map(t => el('li', { textContent: t.text })));
   $('pack').replaceChildren(...dogs().map(d => {
@@ -722,7 +737,7 @@ $('add').onsubmit = e => {
   e.preventDefault();
   const text = $('new').value.trim().replace(/\s+/g, ' '), bad = problem(text);
   hint(bad); if (bad) return $('new').focus();
-  save(uid('t'), { k: 'task', text, daily: $('every').checked, done: '', fed: '', at: Date.now() });
+  save(uid('t'), { k: 'task', text, daily: $('every').checked, dog: $('fordogs').checked, done: '', fed: '', at: Date.now() });
   $('new').value = ''; render(); $('new').focus();
 };
 
@@ -735,6 +750,8 @@ const sizer = new ResizeObserver(resize); sizer.observe(yard); resize();
 const themer = new MutationObserver(scenery); themer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', scenery);
 setInterval(render, 60000); setInterval(tick, 1000);
+// A new day starts fresh at midnight, even with the app left open.
+setInterval(() => { if (shownDay && shownDay !== today()) { if (editing) $('edit')?.blur(); render(); } }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); tick(); } });
 requestAnimationFrame(step);
 useBrowser();
