@@ -43,7 +43,7 @@ input[type=checkbox]{appearance:none;flex:none;width:28px;height:28px;margin:0;b
 input[type=checkbox]:checked{background:var(--go);border-color:var(--go)}
 input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid var(--ongo);border-width:0 4px 4px 0;transform:translateY(-2px) rotate(45deg)}
 .chk input{width:22px;height:22px}.chk input:checked::after{width:5px;height:10px;border-width:0 3px 3px 0}
-#myh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:26px}#dogcard .tasks{color:var(--ink)}#dogcard .tasks li:last-child{border:0}#whenrow{display:flex;align-items:center;gap:10px;min-height:44px}#when{min-height:44px;padding:6px 8px;border:2px solid var(--line);border-radius:4px;background:var(--field)}#when option{background:var(--bg);color:var(--ink)}#dogcard .free{padding:4px 0 14px;color:var(--soft)}#myh small{font:14px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--soft)}.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px}
+#dogcard .tasks{color:var(--ink)}#dogcard .tasks li:last-child{border:0}#whenrow{display:flex;align-items:center;gap:10px;min-height:44px}#when{min-height:44px;padding:6px 8px;border:2px solid var(--line);border-radius:4px;background:var(--field)}#when option{background:var(--bg);color:var(--ink)}#dogcard .free{padding:4px 0 14px;color:var(--soft)}.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px}
 #hint{grid-column:1/-1;margin:2px 0;font-size:15px;font-weight:700}#new[aria-invalid=true]{border-color:var(--ink)}
 ul{list-style:none;margin:0;padding:0}
 .tasks li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-height:56px}
@@ -105,7 +105,6 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
       <p class="fin" id="dogdone" hidden>Puca and King are all taken care of today.</p>
       <div id="dogparts"></div>
     </section>
-    <h2 id="myh"><span>My day</span><small id="myn"></small></h2>
     <section id="cpa" aria-labelledby="cpah">
       <p class="top"><b id="cpah">CPA: ISC</b><small id="cpan"></small></p>
       <div class="bar"><i></i></div>
@@ -915,7 +914,6 @@ function render() {
   drawDogs(dogTasks(now));
   const mine = now.filter(t => !forDogs(t));
   $('mytasks').replaceChildren(...mine.filter(t => !isDone(t)).concat(mine.filter(isDone)).map(taskRow));
-  $('myn').textContent = mine.length ? `${mine.filter(isDone).length} of ${mine.length} done` : '';
   $('none').hidden = !!now.length;
   $('old').hidden = !old.length; $('old').firstElementChild.textContent = `Finished before today (${old.length})`;
   $('old').lastElementChild.replaceChildren(...old.reverse().slice(0, 100).map(t => el('li', { textContent: t.text })));
