@@ -65,7 +65,9 @@ ul{list-style:none;margin:0;padding:0}
 :is(#cpa,#dogcard){border:3px solid var(--line);border-radius:4px;background:var(--field);padding:10px 12px 0;margin:0 0 20px}
 :is(#cpa,#dogcard) p{margin:0}:is(#cpa,#dogcard) .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}:is(#cpa,#dogcard) small{font-size:14px;color:var(--soft)}
 .next{display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 0;cursor:pointer}.next b,.next small{display:block;line-height:1.3}
-:is(#cpa,#dogcard) details{margin:0;border-top:1px solid var(--line)}#cpa h3{font-size:15px;margin:12px 0 2px}:is(#cpa,#dogcard) .fin{padding:12px 0}
+:is(#cpa,#dogcard) details{margin:0;border-top:1px solid var(--line)}#cpa .part{color:var(--ink)}#cpa .part summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;line-height:1.3}#cpa .part summary span{flex:1}#cpa .part summary small{white-space:nowrap}#cpa .part li:last-child{border:0}
+.hex{flex:none;display:grid;place-items:center;width:28px;height:30px;font:700 16px/1 system-ui,sans-serif;background:var(--line);color:var(--ink);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.hex.done{background:#2f9e6e;color:#fff}.hex.now{background:#ffc861;color:#3a2a08}
+:is(#cpa,#dogcard) .fin{padding:12px 0}
 #cpa li{display:flex;align-items:center;gap:4px;min-height:48px;border-bottom:1px solid var(--line)}#cpa li label{flex:1;display:flex;gap:10px;align-items:center;min-height:48px;cursor:pointer;line-height:1.3;font-size:15px}
 #cpa li input{width:24px;height:24px}#cpa li.done label{color:var(--soft);text-decoration:line-through}#cpa li.now{background:light-dark(rgb(255 224 115/.55),rgb(255 210 63/.16))}#cpa li .plain{flex:none;font-size:14px;padding:8px}
 .focus{background:light-dark(rgb(255 224 115/.8),rgb(50 84 62/.7));padding:0 16px;border-radius:4px;margin:24px 0 0;color:var(--ink)}.focus[open]{padding-bottom:14px}.focus summary{font-weight:700;min-height:48px;padding:12px 0}.focus p{margin:0}
@@ -413,10 +415,21 @@ const PLAN = [
   ['s1', 'S1: Regulations, standards and frameworks', ['NIST frameworks', 'Privacy and data security standards', 'CIS Critical Security Controls', '', 'COBIT 2019 framework']],
   ['s2', 'S2: Information systems and data management', ['IT infrastructure', 'Enterprise and accounting systems', 'Availability, resiliency and disaster recovery', 'Change management', 'Data life cycle', 'Data storage and database design', 'Data extraction, integration and process documentation']],
 ];
-const STEPS = PLAN.flatMap(([id, part, mods]) => [
+const bySection = ([id, part, mods]) => [
   ...mods.flatMap((name, i) => { const m = `${id.toUpperCase()} M${i + 1}`, title = name ? `${m}: ${name}` : m; return [{ id: `${id}m${i + 1}l`, part, title, work: 'Lesson and notes' }, { id: `${id}m${i + 1}q`, part, title, work: 'Practice questions' }]; }),
   { id: id + 'r', part, title: `${id.toUpperCase()} review`, work: 'Review sheet and redo missed questions' },
-]).concat([['fx', 'Full ISC practice exam', 'Take it start to finish'], ['fr', 'Practice exam review', 'Go over everything you missed'], ['fs', 'Schedule the ISC exam', 'Book your date']].map(([id, title, work]) => ({ id, part: 'Final', title, work })));
+];
+// S3 and S4 have no module list yet, so each is three steps. Give them one in PLAN's style to split them up.
+const whole = (id, part) => [['l', 'Lessons and notes'], ['q', 'Practice questions'], ['r', 'Review sheet and redo missed questions']].map(([k, work]) => ({ id: id + k, part, title: part, work }));
+const exam = (id, part) => [{ id, part, title: part, work: 'Take it, then go over what you missed' }];
+// Same order as the Becker study journey. The ids are what is saved, so keep them when changing names.
+const STEPS = [
+  ...bySection(PLAN[0]), ...bySection(PLAN[1]), ...exam('x1', 'Mini Exam 1'),
+  ...whole('s3', 'S3: Security and confidentiality'), ...whole('s4', 'S4: SOC engagements'), ...exam('x2', 'Mini Exam 2'),
+  ...exam('fx', 'Simulated Exam 1'), ...exam('fx2', 'Simulated Exam 2'),
+  ...[['fr', 'Final review', 'Go over your weak spots'], ['fs', 'Schedule the ISC exam', 'Book your date']].map(([id, title, work]) => ({ id, part: 'Exam day', title, work })),
+];
+const partOpen = new Map(); // sections opened or closed by hand
 const CPA = 'cpa-isc', cpaDone = () => docs.get(CPA)?.done || {};
 const saveCpa = done => save(CPA, { k: 'cpa', done });
 const nextStep = () => STEPS.find(x => !cpaDone()[x.id]);
@@ -429,7 +442,7 @@ function tickStep(step, on, box) {
   const all = STEPS.every(x => done[x.id]), part = STEPS.filter(x => x.part === step.part).every(x => done[x.id]);
   render(); tossAll(from, false).then(() => { if (part) for (const a of actors.values()) { cheer(a, 3600); a.then = 'zoom'; } });
   const next = nextStep();
-  toast(all ? 'You finished the whole ISC plan!' : part ? `${step.part.split(':')[0]} is finished!` : `Done. Next: ${next.title}, ${next.work.toLowerCase()}.`, () => { back(); const now = { ...cpaDone() }; delete now[step.id]; saveCpa(now); });
+  toast(all ? 'You finished the whole ISC journey!' : part ? `${step.part.split(':')[0]} is finished!` : `Done. Next: ${next.title}, ${next.work.toLowerCase()}.`, () => { back(); const now = { ...cpaDone() }; delete now[step.id]; saveCpa(now); });
 }
 function startAt(step) {
   const before = cpaDone(), at = STEPS.indexOf(step), done = {};
@@ -443,7 +456,12 @@ function drawCpa() {
   if (next) { $('cpanow').querySelector('b').textContent = next.title; $('cpanow').querySelector('small').textContent = next.work; }
   let part = '', ul; const kids = [];
   for (const x of STEPS) {
-    if (x.part !== part) { part = x.part; const own = STEPS.filter(y => y.part === part); kids.push(el('h3', { textContent: `${part} (${own.filter(y => done[y.id]).length}/${own.length})` }), ul = el('ul')); }
+    if (x.part !== part) {
+      part = x.part; const name = part, own = STEPS.filter(y => y.part === name), k = own.filter(y => done[y.id]).length, state = k === own.length ? 'done' : k || own.includes(next) ? 'now' : '';
+      const head = el('summary', {}, el('i', { className: 'hex ' + state, textContent: { done: '\u2713', now: '\u2013' }[state] || '\u00b7', ariaHidden: 'true' }), el('span', { textContent: name }), el('small', { textContent: state === 'done' ? 'Done' : `${k} of ${own.length}` }));
+      const box = el('details', { className: 'part', open: partOpen.get(name) ?? own.includes(next) }, head, ul = el('ul'));
+      head.onclick = () => partOpen.set(name, !box.open); kids.push(box);
+    }
     const box = el('input', { type: 'checkbox', id: 'cpa-' + x.id, checked: !!done[x.id] });
     box.onchange = () => { tickStep(x, box.checked, box); $('cpa-' + x.id).focus({ preventScroll: true }); };
     ul.append(el('li', { className: done[x.id] ? 'done' : x === next ? 'now' : '' }, el('label', {}, box, `${x.title}, ${x.work.toLowerCase()}`), x === next ? '' : el('button', { type: 'button', className: 'plain', textContent: "I'm here", ariaLabel: `I'm at ${x.title}, ${x.work.toLowerCase()}`, onclick: () => startAt(x) })));
