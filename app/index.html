@@ -88,6 +88,7 @@ ul{list-style:none;margin:0;padding:0}
 #toast button{background:none;border:0;color:var(--sun);font-weight:700;min-height:44px;padding:0 12px;cursor:pointer}
 details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0;cursor:pointer}
 #backup p{margin:0 0 10px}#backup #copyhint{margin-top:10px;font-weight:700;color:var(--ink)}#copyask{border:3px solid var(--line);border-radius:4px;background:var(--field);padding:12px;margin-top:10px;color:var(--ink)}
+#share p{margin:0 0 10px}#share ol{margin:0 0 12px;padding-left:22px}#share li{margin-bottom:8px}#share a{color:var(--ink);font-weight:700}#syncsay{color:var(--ink);font-weight:700}#syncsay:empty{display:none}#key{display:block;width:100%;min-height:48px;margin:4px 0 12px;padding:8px 12px;border:3px solid var(--line);border-radius:4px;background:var(--field);color:var(--ink);font-size:16px}
 #note{font-size:14px;color:var(--soft);margin-top:24px}
 </style>
 </head>
@@ -152,6 +153,18 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
       <input type="file" id="copyfile" accept=".txt,.json,text/plain,application/json" aria-label="Backup file" hidden>
       <div id="copyask" role="group" aria-labelledby="copysay" hidden><p id="copysay"></p><button type="button" class="btn" id="copyyes">Replace what is here</button><button type="button" class="plain" id="copyno">Cancel</button></div>
       <p id="copyhint" role="status" hidden></p>
+    </details>
+    <details id="share"><summary>Use on more devices</summary>
+      <p id="syncsay" role="status"></p>
+      <form id="keyform">
+        <p>Your progress is kept in your private GitHub repository. Each device needs a key that opens only that repository.</p>
+        <ol><li><a href="https://github.com/settings/personal-access-tokens/new?name=Puca+and+King&amp;description=Saves+progress+for+the+Puca+and+King+app&amp;expires_in=366&amp;contents=write" target="_blank" rel="noopener">Make a key on GitHub</a></li><li>Under Repository access, choose Only select repositories, then <b>pixel-pups-data</b>.</li><li>Tap Generate token, copy it and paste it here.</li></ol>
+        <label for="key">Key</label><input type="password" id="key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_...">
+        <button class="btn" id="keygo">Connect</button>
+        <p>Treat the key like a password. Only connect your own devices.</p>
+      </form>
+      <button type="button" class="btn" id="syncnow" hidden>Sync now</button>
+      <button type="button" class="plain" id="syncoff" hidden>Stop syncing on this device</button>
     </details>
   </div>
   <p id="note"></p>
@@ -396,7 +409,7 @@ function save(id, data) {
   const n = (busy.get(id)?.n || 0) + 1, prev = busy.get(id)?.p || Promise.resolve();
   const p = prev.then(() => store.write(id, data)).catch(() => toast('That change could not be saved. Check your connection.'))
     .finally(() => { if (busy.get(id)?.n === n) busy.delete(id); });
-  busy.set(id, { n, p });
+  busy.set(id, { n, p }); syncSoon();
 }
 // The ids are the ones first saved, so earlier treats still count.
 const BORN = Date.now(), PAIR = [['d-scruffy', 'Puca', 'puca', '#2f7fd8'], ['d-sled', 'King', 'king', '#d8402f']];
@@ -405,7 +418,7 @@ const dogOf = id => dogs().find(d => d.id === id);
 const keepDog = (d, joy, n) => save(d.id, { ...docs.get(d.id), k: 'dog', name: d.name, breed: d.breed, at: d.at, joy: Math.max(10, Math.min(100, joy)), joyAt: Date.now(), treats: Math.max(0, d.treats + n) });
 // Everyday tasks, always there unless deleted. Nothing is saved for one until it is ticked, renamed or deleted.
 const EVERYDAY = ['Morning walk', 'Afternoon walk', 'Night walk', 'Pup breakfast', 'Pup dinner', 'Studying', 'Cooking', 'Breaktime', 'Gym', 'Streaming', 'Reading', 'Cleaning'].map((text, i) => ({ id: 't-every-' + text.toLowerCase().replace(/ /g, '-'), k: 'task', text, daily: true, done: '', fed: '', at: i }));
-// Goals that are always there unless deleted. How far along they are is saved only on the device.
+// Goals that are always there unless deleted. How far along they are is never in this file.
 const TIERS = ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum'], RANKS = [...TIERS.flatMap(t => ['IV', 'III', 'II', 'I'].map(d => `${t} ${d}`)), 'Emerald or higher'];
 const GOALS = [
   { id: 'g-cpa', k: 'goal', text: 'Pass the CPA exam', parts: ['FAR', 'AUD', 'REG', 'ISC'], got: [], to: 4, n: 0, done: '', at: 1 },
@@ -441,7 +454,7 @@ const KEY = 'pixel-pups';
 function useBrowser() {
   store = { write: async () => localStorage.setItem(KEY, JSON.stringify([...docs])) };
   let rows = []; try { rows = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
-  $('note').textContent = 'Saved on this device.'; arrive(rows);
+  arrive(rows);
 }
 /* ---------- happiness and treats ---------- */
 const BITE = 20;
@@ -453,7 +466,7 @@ const isDone = t => t.daily ? t.done === today() : !!t.done;
 const feed = d => keepDog(d, joyOf(d) + BITE, 1);
 
 /* ---------- CPA exam: the ISC study plan ---------- */
-// Which steps are done is saved on the device, never in this file.
+// Which steps are done is saved with the rest of the progress, never in this file.
 const PLAN = [
   ['s1', 'S1: Regulations, standards and frameworks', ['NIST frameworks', 'Privacy and data security standards', 'CIS Critical Security Controls', '', 'COBIT 2019 framework']],
   ['s2', 'S2: Information systems and data management', ['IT infrastructure', 'Enterprise and accounting systems', 'Availability, resiliency and disaster recovery', 'Change management', 'Data life cycle', 'Data storage and database design', 'Data extraction, integration and process documentation']],
@@ -513,7 +526,7 @@ function drawCpa() {
 }
 $('cpabox').onchange = () => { const x = nextStep(); if (x) tickStep(x, true, $('cpabox')); };
 
-/* ---------- goals for the year: typed in by hand and saved only on this device ---------- */
+/* ---------- goals for the year: typed in by hand, never in this file ---------- */
 const PRIZE = 10; // treats for each dog when a goal is reached
 const goalDone = g => !!g.done, tidy = v => Math.round(Math.max(0, Math.min(1e6, +v || 0)) * 100) / 100;
 const prize = n => { for (const d of dogs()) keepDog(d, joyOf(d) + Math.sign(n) * BITE, n); };
@@ -572,7 +585,7 @@ $('goalform').onsubmit = e => {
   $('goaltext').value = $('goalto').value = ''; $('goaladd').open = false; render(); toast('Goal added.');
 };
 
-/* ---------- backup: a file the owner keeps, nothing is sent anywhere by the app ---------- */
+/* ---------- backup: a file the owner keeps ---------- */
 const COPIED = 'pixel-pups-backup';
 let incoming = null;
 const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
@@ -624,7 +637,7 @@ $('copyfile').onchange = async () => {
     const rows = data.records.map(x => Array.isArray(x) ? cleanRecord(x) : null).filter(Boolean); if (!rows.length) throw 0;
     incoming = rows;
     const of = k => rows.filter(x => x[1].k === k), treats = Math.max(0, ...of('dog').map(x => x[1].treats)), when = Number.isFinite(data.saved) ? ` from ${longDay(new Date(data.saved))}` : '';
-    $('copysay').textContent = `This backup${when} has ${plural(treats, 'treat')} for each dog, ${plural(of('goal').filter(x => !x[1].gone).length, 'saved goal')} and ${plural(Object.keys(of('cpa')[0]?.[1].done || {}).length, 'CPA step')} done. Loading it replaces everything in the app on this device.`;
+    $('copysay').textContent = `This backup${when} has ${plural(treats, 'treat')} for each dog, ${plural(of('goal').filter(x => !x[1].gone).length, 'saved goal')} and ${plural(Object.keys(of('cpa')[0]?.[1].done || {}).length, 'CPA step')} done. Loading it replaces everything in the app on ${syncKey() ? 'all your connected devices' : 'this device'}.`;
     $('copyask').hidden = false; $('copyyes').focus({ preventScroll: true });
   } catch { copyHint('That file is not a Puca and King backup, or it is damaged. Nothing was changed.'); }
 };
@@ -632,12 +645,167 @@ $('copyno').onclick = () => { incoming = null; $('copyask').hidden = true; };
 function putBack(rows) {
   docs = new Map(rows); editing = '';
   for (const a of actors.values()) a.age = undefined; // no "I grew!" for a size they already were
-  store.write().catch(() => toast('That could not be saved on this device.')); render();
+  store.write().catch(() => toast('That could not be saved on this device.')); render(); syncSoon();
 }
 $('copyyes').onclick = () => {
   if (!incoming || session()) return;
   const before = [...docs]; putBack(incoming); incoming = null; $('copyask').hidden = true; toast('Backup loaded.', () => putBack(before));
 };
+
+/* ---------- syncing: one shared copy in the owner's private GitHub repository ---------- */
+/* Each device remembers the copy it last agreed on (rows). A sync compares that with what is here and what is on GitHub,
+   keeps the changes from both, and saves the result. GitHub refuses a save made from an out-of-date copy, so nothing is overwritten. */
+const API = 'https://api.github.com/repos/amoralove/pixel-pups-data', FILE = API + '/contents/pups.json';
+const SECRET = 'pixel-pups-key', AGREED = 'pixel-pups-sync';
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const clean = rows => rows.map(x => Array.isArray(x) ? cleanRecord(x) : null).filter(Boolean).sort((a, b) => a[0] < b[0] ? -1 : 1);
+const both = (b = [], l = [], r = []) => [...new Set([...l, ...r])].filter(x => l.includes(x) && r.includes(x) || !b.includes(x));
+const earned = v => !!v && v !== 'before';
+// Treats a record gave between two moments, so one thing ticked on two devices is only paid for once.
+function paid(b, x) {
+  if (x.k === 'goal') return (+!!x.done - +!!b?.done) * PRIZE;
+  if (x.k === 'cpa') return STEPS.reduce((n, s) => n + earned(x.done[s.id]) - earned(b?.done[s.id]), 0);
+  if (x.k === 'task') return x.done && x.done !== b?.done ? 1 : !x.done && b?.done && (!x.daily || b.done === today()) ? -1 : 0;
+  return 0;
+}
+function mergeFields(b, l, r) {
+  const out = {};
+  for (const k of new Set([...Object.keys(r), ...Object.keys(l)])) {
+    const x = l[k], y = r[k], z = b[k];
+    out[k] = same(x, z) ? y : same(y, z) || same(x, y) ? x
+      : k === 'got' ? both(z, x, y)
+      : k === 'potty' && x && y ? (x.on === y.on ? { on: x.on, got: both(z?.on === x.on ? z.got : [], x.got, y.got) } : x.on > y.on ? x : y)
+      : k === 'done' && typeof y === 'object' ? Object.fromEntries(STEPS.map(s => { const [i, j, h] = [x, y, z || {}].map(o => o[s.id]); return [s.id, i === h ? j : j === h ? i : [i, j].filter(earned).sort()[0] || i || j]; }).filter(e => e[1]))
+      : k === 'done' || k === 'n' ? (x > y ? x : y)
+      : k === 'gone' ? x || y : y;
+  }
+  return out;
+}
+// was: the last agreed copy, or null the first time a device joins.
+function merge(was, mine, theirs) {
+  const B = new Map(was || []), L = new Map(mine), R = new Map(theirs), out = new Map(); let extra = 0;
+  const builtIn = id => [...EVERYDAY, ...GOALS].find(x => x.id === id);
+  if (!was) for (const [id, l] of [...L]) {
+    // The same task or goal typed on both devices becomes one.
+    if (R.has(id) || builtIn(id) || !['task', 'goal'].includes(l.k)) continue;
+    const twin = [...R].find(([i, x]) => !L.has(i) && !builtIn(i) && x.k === l.k && x.daily === l.daily && x.text.toLowerCase() === l.text.toLowerCase() && (l.daily || !x.done === !l.done));
+    if (twin) { L.delete(id); L.set(twin[0], l); }
+  }
+  for (const id of new Set([...L.keys(), ...R.keys()])) {
+    const b = B.get(id), l = L.get(id), r = R.get(id);
+    if ((l || r).k === 'dog') continue;
+    if (!l || !r) { if (!b) out.set(id, l || r); continue; } // missing on one side but once agreed on: deleted there
+    const start = b || (builtIn(id) && cleanRecord([id, builtIn(id)])[1]) || {};
+    const m = same(l, r) ? l : mergeFields(start, l, r), base = builtIn(id), to = base?.to || m.to;
+    if (m.k === 'goal' && to && !base?.ranks) { const n = m.got ? m.got.length : m.n; m.done = n >= to ? m.done || today() : ''; }
+    const c = cleanRecord([id, m])[1]; out.set(id, c);
+    if (was) extra += paid(b, c) - paid(b, l) - paid(b, r);
+  }
+  for (const [id] of PAIR) {
+    const b = B.get(id), l = L.get(id) || (was ? b : null), r = R.get(id) || (was ? b : null); if (!l && !r) continue;
+    if (!l || !r) { out.set(id, l || r); continue; }
+    const at = b?.treats || 0, late = same(l, b) ? r : same(r, b) ? l : l.joyAt > r.joyAt ? l : r;
+    out.set(id, { ...late, treats: Math.max(0, was ? l.treats + r.treats - at + extra : Math.max(l.treats, r.treats)) });
+  }
+  return clean([...out]);
+}
+const syncKey = () => { try { return localStorage.getItem(SECRET) || ''; } catch { return ''; } };
+const agreed = () => { let a = null; try { a = JSON.parse(localStorage.getItem(AGREED)); } catch {} return { me: uid('v'), n: 0, rows: null, tries: [], ...a }; };
+const agree = a => localStorage.setItem(AGREED, JSON.stringify(a));
+let syncing = false, syncTimer = 0, dirty = false, syncText = '', syncBad = false;
+async function call(url, key, body) {
+  const text = body && JSON.stringify(body); let res;
+  try {
+    res = await fetch(url, { method: body ? 'PUT' : 'GET', body: text, cache: 'no-store', signal: AbortSignal.timeout(20000), keepalive: !!text && text.length < 60000,
+      headers: { Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+  } catch { throw 'offline'; }
+  if (res.status === 401) throw 'key';
+  if (res.status >= 500 || res.status === 429 || res.status === 403 && (res.headers.get('x-ratelimit-remaining') === '0' || res.headers.get('retry-after'))) throw 'later';
+  return res;
+}
+const pack = text => { let s = ''; for (const c of new TextEncoder().encode(text)) s += String.fromCharCode(c); return btoa(s); };
+const unpack = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
+async function canOpen(key) {
+  const res = await call(API, key); if (!res.ok) throw 'repo';
+  if ((await res.json()).private !== true) throw 'public';
+}
+async function pull(key) {
+  const res = await call(FILE, key);
+  if (res.status === 404) { await canOpen(key); return null; } // nothing saved yet
+  if (!res.ok) throw 'repo';
+  const got = await res.json(); let file;
+  try { file = JSON.parse(unpack(got.content)); } catch { throw 'damaged'; }
+  if (file?.app !== KEY || !Array.isArray(file.records) || !Number.isFinite(file.n)) throw 'damaged';
+  if (file.version !== 1) throw 'newer';
+  return { sha: got.sha, file, rows: clean(file.records) };
+}
+// Bring the merged copy in without losing anything ticked while it was on its way. A running focus session stays put.
+function bringIn(from, rows) {
+  const now = clean([...docs]), next = same(from, rows) ? now : merge(from, now, rows); if (same(now, next)) return;
+  docs = new Map([...next, ...[...docs].filter(([, d]) => d.k === 'focus' && !d.done)]);
+  localStorage.setItem(KEY, JSON.stringify([...docs])); render();
+}
+async function exchange(key) {
+  for (let go = 0; go < 5; go++) {
+    if (go) await new Promise(r => setTimeout(r, 300 * go + Math.random() * 400));
+    const got = await pull(key); let a = agreed();
+    // An earlier save may have reached GitHub even though the reply never came back.
+    const landed = got && a.tries.find(t => t.rev === got.file.seen?.[a.me]);
+    if (landed) { bringIn(landed.mine, landed.rows); a = { ...a, n: landed.n, rows: landed.rows, tries: [] }; agree(a); }
+    while (busy.size) await Promise.all([...busy.values()].map(x => x.p));
+    a = agreed(); dirty = false;
+    // GitHub can briefly answer with a copy older than the one already agreed on: treat that as no news.
+    const mine = clean([...docs]), stale = got && a.rows && got.file.n < a.n, theirs = !got ? [] : stale ? a.rows : got.rows;
+    const rows = merge(got ? a.rows : null, mine, theirs);
+    if (got && same(rows, theirs)) { bringIn(mine, rows); agree({ ...a, n: Math.max(a.n, got.file.n), rows }); return; }
+    const rev = uid('r'), n = Math.max(a.n, got?.file.n || 0) + 1, forget = () => { const x = agreed(); agree({ ...x, tries: x.tries.filter(t => t.rev !== rev) }); };
+    agree({ ...a, tries: [...a.tries.slice(-2), { rev, n, mine, rows }] });
+    const file = { app: KEY, version: 1, n, saved: Date.now(), seen: { ...got?.file.seen, [a.me]: rev }, records: rows };
+    const res = await call(FILE, key, { message: 'Save progress', content: pack(JSON.stringify(file, null, 1)), ...(got && { sha: got.sha }) });
+    if (syncKey() !== key) return; // stopped meanwhile
+    if (res.ok) { bringIn(mine, rows); agree({ ...a, n, rows, tries: [] }); return; }
+    forget(); if (res.status !== 409 && res.status !== 422) throw 'write';
+  }
+  throw 'later';
+}
+const WHY = {
+  offline: 'Offline. Changes are saved here and will sync later.', later: 'GitHub is busy. It will try again soon.',
+  key: 'The key no longer works. Make a new one and paste it here.', repo: 'That key cannot open pixel-pups-data. Make one with that repository selected.',
+  write: 'That key can read but not save. Make one with Contents set to Read and write.', public: 'Stopped: pixel-pups-data is public. Make it private on GitHub first.',
+  damaged: 'The saved copy on GitHub cannot be read, so nothing was changed.', newer: 'This app is out of date. Close it and open it again.',
+};
+async function syncNow() {
+  const key = syncKey(); if (!key || syncing || !ready) return;
+  clearTimeout(syncTimer); syncTimer = 0; syncing = true; let again = false;
+  const run = async lock => { if (lock === null) { again = dirty; return; } await exchange(key); syncText = `In sync at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`; syncBad = false; };
+  // Only one open tab talks to GitHub at a time.
+  try { await (navigator.locks ? navigator.locks.request(AGREED, { ifAvailable: true }, run) : run()); }
+  catch (e) { syncText = WHY[e] || WHY.later; syncBad = !['offline', 'later'].includes(e) && !!WHY[e]; again = false; dirty = true; }
+  syncing = false; drawSync(); if (again || dirty && !syncBad && syncText.startsWith('In sync')) syncSoon();
+}
+// Saves shortly after the last change, once Undo has gone, so a few quick ticks travel together.
+function syncSoon() {
+  dirty = true; if (!syncKey()) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(() => !$('toast').hidden && !$('toast').lastElementChild.hidden ? syncSoon() : syncNow(), 1200);
+}
+function drawSync() {
+  const on = !!syncKey();
+  $('syncsay').textContent = on ? syncText || 'Connecting...' : ''; $('keyform').hidden = on && !syncBad; $('syncnow').hidden = !on || syncBad; $('syncoff').hidden = !on;
+  $('note').textContent = !on ? 'Saved on this device.' : syncBad ? 'Not syncing. Open "Use on more devices" to fix it.' : 'Saved on this device and synced with your others.';
+}
+$('keyform').onsubmit = async e => {
+  e.preventDefault(); const key = $('key').value.trim(), say = text => { $('syncsay').textContent = text; };
+  // Classic keys open every repository on the account, so only the limited kind is accepted.
+  if (!/^github_pat_\w{20,}$/.test(key)) return say(/^gh[a-z]_/.test(key) ? 'That key opens all your repositories. Use the link below to make a limited one.' : 'That does not look like a key. It starts with github_pat_.');
+  if (syncing) return;
+  $('keygo').disabled = true; say('Connecting...'); let bad = '';
+  try { await canOpen(key); } catch (x) { bad = x === 'offline' ? 'You are offline. Try again when connected.' : x === 'key' ? 'GitHub did not accept that key. Copy it again.' : WHY[x] || WHY.later; }
+  $('keygo').disabled = false; if (bad) return say(bad);
+  localStorage.setItem(SECRET, key); $('key').value = ''; syncText = ''; syncBad = false; drawSync(); await syncNow();
+  if (syncText.startsWith('In sync')) toast('Connected. This device now syncs.');
+};
+$('syncnow').onclick = () => { syncText = 'Syncing...'; drawSync(); syncNow(); };
+$('syncoff').onclick = () => { localStorage.removeItem(SECRET); localStorage.removeItem(AGREED); syncText = ''; syncBad = false; drawSync(); toast('Syncing stopped here. Your progress stays on this device.'); };
 
 /* ---------- focus timer: kept as start and end times, so it survives a reload ---------- */
 const session = () => all('focus').find(f => !f.done);
@@ -1002,12 +1170,16 @@ async function look() {
 function switchOver() {
   if (!newer) return;
   const typing = editing || /^(INPUT|SELECT)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'checkbox' || $('new').value || $('goaltext').value;
-  if (typing || busy.size || session() || !$('toast').hidden || !$('copyask').hidden || [...actors.values()].some(a => a.until === Infinity)) return;
+  if (typing || busy.size || syncing || session() || !$('toast').hidden || !$('copyask').hidden || [...actors.values()].some(a => a.until === Infinity)) return;
   sessionStorage.setItem('pixel-pups-tried', newer); sessionStorage.setItem('pixel-pups-updated', '1'); newer = ''; location.reload();
 }
 if (sessionStorage.getItem('pixel-pups-updated')) { sessionStorage.removeItem('pixel-pups-updated'); toast('Updated to the newest version.'); }
 look(); setInterval(switchOver, 3000); setInterval(look, 30 * 60000);
 document.addEventListener('visibilitychange', look); addEventListener('online', look);
+drawSync(); syncNow();
+setInterval(() => { if (!document.hidden && !syncBad && !syncTimer) syncNow(); }, 20000); addEventListener('online', syncNow);
+// Leaving the app sends what is waiting at once; coming back looks for news.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); else if (dirty && syncKey()) { $('toast').hidden = true; syncNow(); } });
 // The same app open in another tab on this device follows along at once.
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { arrive(JSON.parse(e.newValue)); } catch {} });
 navigator.storage?.persist?.().catch(() => {});
