@@ -8,6 +8,7 @@ A phone checklist with two pixel dogs. Finishing a task gives each of them a tre
 - Backup saves everything to a text file and can load it back. When adding a new kind of saved record, add it to `cleanRecord` too.
 - Open copies update themselves: publishing stamps the commit into `BUILD`, and the app switches when it finds a newer one.
 - Tasks for Sundays only are listed in `SUNDAYS`.
+- There are a few surprises. If this is your app, do not go looking for them.
 - Walks have a pee and poop button for each dog. The afternoon walk only shows on weekends (`isWorkday` and `restsToday`).
 - The CPA study plan is `PLAN` in `app/index.html`. Which steps are done is never in this repository.
 - Tasks and treats are saved in the browser on each device. Syncing is optional: with a key pasted under "Use on more devices", they are also kept in a private repository as `pups.json`, and changes from each device are merged (`merge` in `app/index.html`).

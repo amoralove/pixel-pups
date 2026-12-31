@@ -84,6 +84,9 @@ ul{list-style:none;margin:0;padding:0}
 #clock{font:700 64px/1 "Pixelify Sans","Courier New",monospace;font-variant-numeric:tabular-nums}
 #run .bar{height:14px;margin:10px 0;background:light-dark(#fff8dc,#14251b)}#run .bar i{transition:none}#stop{color:inherit;text-decoration:underline;padding-inline:0}
 .who{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center;margin:14px 0}.who p{margin:0}.who div{display:grid;place-items:center}.who canvas{max-width:100%}
+#wow{position:absolute;left:0;top:0;pointer-events:none;z-index:1500}
+#mail{position:absolute;z-index:2400;width:64px;height:56px;padding:6px;border:0;background:none;cursor:pointer}#mail canvas{width:52px;height:36px;image-rendering:pixelated}
+#letter{position:absolute;z-index:2500;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top,0px));max-width:420px;margin:auto;background:#fff8dc;color:#1f2d1c;border:3px solid #1f2d1c;border-radius:4px;padding:14px 16px 8px}#letter p{margin:0 0 8px}#letter button{color:#1f2d1c;text-decoration:underline;padding-inline:0}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1f2d1c;color:#fff;padding:4px 6px 4px 16px;border-radius:4px;display:flex;align-items:center;gap:8px;z-index:4000;width:max-content;max-width:calc(100vw - 32px);min-height:48px;border:1px solid #56654f}
 #toast button{background:none;border:0;color:var(--sun);font-weight:700;min-height:44px;padding:0 12px;cursor:pointer}
 details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0;cursor:pointer}
@@ -651,6 +654,64 @@ $('copyyes').onclick = () => {
   if (!incoming || session()) return;
   const before = [...docs]; putBack(incoming); incoming = null; $('copyask').hidden = true; toast('Backup loaded.', () => putBack(before));
 };
+
+/* ---------- surprises: a few unannounced days a month. Owner, stop reading here! ---------- */
+const WOW = 'pixel-pups-wow', KINDS = ['letter', 'ducks', 'snow', 'confetti', 'sky', 'letter', 'boom'];
+// The date alone decides, so every device agrees without anything being saved.
+function surpriseOn(day) {
+  if (day.endsWith('-01-01')) return { kind: 'boom', hour: 0 };
+  const h = hash('good dogs ' + day), g = hash(day + ' woof'); return h % 100 < 13 ? { kind: KINDS[g % KINDS.length], hour: 8 + (g >>> 8) % 10 } : null;
+}
+let wowAt = Date.now() + rnd(9000, 20000);
+function maybeSurprise() {
+  if (!ready || !W || document.hidden || Date.now() < wowAt || session() || editing || bout || !$('toast').hidden || $('letter') || $('mail') || [...actors.values()].some(taken)) return;
+  const day = today(), x = surpriseOn(day); if (!x || new Date().getHours() < x.hour) return;
+  try { if (localStorage.getItem(WOW) === day) return; localStorage.setItem(WOW, day); } catch { return; }
+  const kind = calm.matches ? 'letter' : x.kind, done = Object.values(cpaDone()).length, treats = Math.max(...dogs().map(d => d.treats)), newYear = day.endsWith('-01-01');
+  if (kind === 'letter') return mail(newYear ? `Happy New Year! We are ready for all of ${day.slice(0, 4)} with you.` : [
+    `We counted ${plural(treats, 'treat')} so far. Every one was because of you. We think you are doing great.`,
+    done ? `${plural(done, 'CPA step')} done! We do not know what a CPA is, but we are very proud of you.` : 'Whatever you are studying, we will nap next to you the whole time.',
+    'We had a meeting. We voted. You are our favorite person. It was 2 to 0.',
+    'Please remember to drink water, take your breaks and throw the ball.',
+  ][hash(day + 'note') % 4]);
+  putOn(kind, newYear ? `Happy New Year! Puca and King are ready for ${day.slice(0, 4)}.` : { ducks: 'Some visitors came through the yard!', snow: 'It is snowing in the yard!', confetti: 'Puca and King threw you a party, just because.', sky: isDark() ? 'Shooting stars! Make a wish.' : 'A rainbow, just for you.', boom: 'Fireworks! Just because it is you.' }[kind]);
+}
+function mail(text) {
+  const cv = el('canvas', { width: 13, height: 9 }), g = cv.getContext('2d'), b = el('button', { type: 'button', id: 'mail', ariaLabel: 'A letter from Puca and King' }, cv);
+  g.fillStyle = '#1f2d1c'; g.fillRect(0, 0, 13, 9); g.fillStyle = '#fff8dc'; g.fillRect(1, 1, 11, 7); g.fillStyle = '#8a7f5c'; for (let i = 0; i < 5; i++) { g.fillRect(1 + i, 1 + i, 1, 1); g.fillRect(11 - i, 1 + i, 1, 1); } g.fillStyle = '#d8402f'; g.fillRect(5, 4, 3, 3);
+  b.style.left = W / 2 - 32 + 'px'; b.style.top = V * .62 + 'px'; yard.append(b);
+  if (!calm.matches) b.animate([{ transform: 'none' }, { transform: 'translateY(-8px)' }, { transform: 'none' }], { duration: 1100, iterations: Infinity });
+  b.onclick = () => {
+    b.remove(); const shut = el('button', { type: 'button', className: 'plain', textContent: 'Close', onclick: () => { box.remove(); for (const a of actors.values()) if (!taken(a)) cheer(a, 2600); } });
+    const box = el('div', { id: 'letter', role: 'dialog', ariaLabel: 'A letter from Puca and King' }, el('p', { textContent: text }), el('p', {}, el('b', { textContent: 'Love, Puca and King' })), shut); yard.append(box); shut.focus({ preventScroll: true });
+  };
+}
+function putOn(kind, words) {
+  const q = 4, cv = el('canvas', { id: 'wow' }), g = cv.getContext('2d'), w = cv.width = Math.ceil(W / q), h = cv.height = Math.ceil(V / q), t0 = performance.now(), bits = [], long = kind === 'ducks' ? 15000 : 12000;
+  cv.style.cssText = `width:${w * q}px;height:${h * q}px;image-rendering:pixelated`; cv.setAttribute('aria-hidden', 'true'); yard.append(cv); toast(words);
+  const hues = ['#ffd23f', '#d8402f', '#2f7fd8', '#5fbf4a', '#ff9a3d', '#ffffff'], hue = () => hues[Math.floor(Math.random() * hues.length)], dot = (x, y, c, a = 1, b = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, b); };
+  let was = t0, next = 0;
+  const duck = (x, y, big, f) => { const c = big ? '#ffffff' : '#ffd23f', n = big ? 2 : 1; dot(x, y, c, 5 * n, 3 * n); dot(x + 4 * n, y - 2 * n, c, 2 * n, 3 * n); dot(x + 6 * n, y - n, '#ff9a3d', n, n); dot(x + 5 * n, y - 2 * n, '#1f2d1c'); dot(x + (f ? 1 : 2) * n, y + 3 * n, '#ff9a3d', n, 1); dot(x + (f ? 4 : 3) * n - 1, y + 3 * n, '#ff9a3d', n, 1); };
+  const frame = now => {
+    const t = now - t0, dt = Math.min(.05, (now - was) / 1000); was = now; if (t > long || !cv.isConnected || calm.matches) return cv.remove();
+    g.clearRect(0, 0, w, h); const on = t < long - 3000;
+    if (kind === 'snow' || kind === 'confetti') { if (on && bits.length < 260) for (let i = 0; i < 2; i++) bits.push({ x: rnd(0, w), y: -2, v: kind === 'snow' ? rnd(9, 20) : rnd(18, 36), s: rnd(0, 6), c: kind === 'snow' ? '#ffffff' : hue(), big: Math.random() < .3 }); }
+    if (kind === 'boom' && on && t > next) { next = t + rnd(450, 900); const x = rnd(w * .15, w * .85), y = rnd(h * .08, h * .4), c = hue(); for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, v = rnd(9, 24); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c, life: 1.5 }); } }
+    if (kind === 'sky' && isDark() && on && t > next) { next = t + rnd(300, 800); bits.push({ x: rnd(w * .2, w), y: rnd(0, h * .2), star: true, life: 1.1 }); }
+    for (const b of bits) {
+      if (b.star) { b.x -= 55 * dt; b.y += 22 * dt; b.life -= dt; for (let i = 0; i < 7; i++) { g.globalAlpha = Math.max(0, 1 - i / 7); dot(b.x + i * 1.6, b.y - i * .65, i ? '#fff3a0' : '#ffffff'); } g.globalAlpha = 1; }
+      else if (b.life) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 9 * dt; b.life -= dt; g.globalAlpha = Math.max(0, Math.min(1, b.life)); dot(b.x, b.y, b.c, 1, 1); g.globalAlpha = 1; }
+      else { b.y += b.v * dt; dot(b.x + Math.sin(t / 500 + b.s) * 2, b.y, b.c, b.big ? 2 : 1, b.big && kind === 'snow' ? 2 : 1); }
+    }
+    for (let i = bits.length; i--;) if (bits[i].y > h || bits[i].life <= 0) bits.splice(i, 1);
+    if (kind === 'sky' && !isDark()) { g.globalAlpha = Math.max(0, Math.min(.75, t / 2500, (long - t) / 2500)); ['#d8402f', '#ff9a3d', '#ffd23f', '#5fbf4a', '#2f7fd8', '#6b5bd2'].forEach((c, i) => { const R = w * .46 - i * 2; for (let a = 0; a <= 180; a += .5) dot(w / 2 + Math.cos(a * Math.PI / 180) * R, h * .44 - Math.sin(a * Math.PI / 180) * R * .78, c, 2, 2); }); g.globalAlpha = 1; }
+    if (kind === 'ducks') { const x = -14 + (w + 60) * t / long, f = Math.floor(t / 180) % 2; duck(x, h * .58, true, f); for (let i = 1; i < 5; i++) duck(x - 3 - i * 8, h * .58 + 3 - (Math.floor(t / 180 + i) % 2), false, (f + i) % 2); }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  const [a, b] = [...actors.values()]; if (kind === 'ducks') setTimeout(() => { if (a && !taken(a) && !bout) start(a, 'bark', 1500, performance.now()); }, 3500); else for (const d of [a, b]) if (d && !taken(d)) { cheer(d, 3000); d.then = 'zoom'; }
+}
+setInterval(maybeSurprise, 2000);
 
 /* ---------- syncing: one shared copy in the owner's private GitHub repository ---------- */
 /* Each device remembers the copy it last agreed on (rows). A sync compares that with what is here and what is on GitHub,
