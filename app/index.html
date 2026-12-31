@@ -43,7 +43,7 @@ input[type=checkbox]{appearance:none;flex:none;width:28px;height:28px;margin:0;b
 input[type=checkbox]:checked{background:var(--go);border-color:var(--go)}
 input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid var(--ongo);border-width:0 4px 4px 0;transform:translateY(-2px) rotate(45deg)}
 .chk input{width:22px;height:22px}.chk input:checked::after{width:5px;height:10px;border-width:0 3px 3px 0}
-#dogh,#myh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:26px}#dogh{margin-top:18px}#myh{margin-top:32px}#dogh small,#myh small{font:14px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--soft)}.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px}
+#myh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:26px}#dogcard .tasks{color:var(--ink)}#dogcard .tasks li:last-child{border:0}#dogpotty .potty{padding-bottom:12px}#myh small{font:14px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--soft)}.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px}
 #hint{grid-column:1/-1;margin:2px 0;font-size:15px;font-weight:700}#new[aria-invalid=true]{border-color:var(--ink)}
 ul{list-style:none;margin:0;padding:0}
 .tasks li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-height:56px}
@@ -59,13 +59,13 @@ ul{list-style:none;margin:0;padding:0}
 .empty{color:var(--soft);padding:16px 0;margin:0}
 #pack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 20px}
 #pack>div{padding:10px 12px;border:3px solid var(--line);border-radius:4px;background:var(--field)}
-#pack p{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:6px}#pack small{font-size:13px;color:var(--soft)}
+#pack p{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:6px}#pack>div>small{display:block}#pack .age{color:var(--ink);font-weight:700}#pack small{font-size:13px;color:var(--soft)}
 .bar{height:10px;background:var(--line);margin:6px 0 2px;border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--go);transition:width .5s steps(6)}
-#cpa{border:3px solid var(--line);border-radius:4px;background:var(--field);padding:10px 12px 0;margin:0 0 20px}
-#cpa p{margin:0}#cpa .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}#cpa small{font-size:14px;color:var(--soft)}
-#cpanow{display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 0;cursor:pointer}#cpanow b,#cpanow small{display:block;line-height:1.3}
-#cpa details{margin:0;border-top:1px solid var(--line)}#cpa h3{font-size:15px;margin:12px 0 2px}#cpa #cpadone{padding:12px 0}
+:is(#cpa,#dogcard){border:3px solid var(--line);border-radius:4px;background:var(--field);padding:10px 12px 0;margin:0 0 20px}
+:is(#cpa,#dogcard) p{margin:0}:is(#cpa,#dogcard) .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}:is(#cpa,#dogcard) small{font-size:14px;color:var(--soft)}
+.next{display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 0;cursor:pointer}.next b,.next small{display:block;line-height:1.3}
+:is(#cpa,#dogcard) details{margin:0;border-top:1px solid var(--line)}#cpa h3{font-size:15px;margin:12px 0 2px}:is(#cpa,#dogcard) .fin{padding:12px 0}
 #cpa li{display:flex;align-items:center;gap:4px;min-height:48px;border-bottom:1px solid var(--line)}#cpa li label{flex:1;display:flex;gap:10px;align-items:center;min-height:48px;cursor:pointer;line-height:1.3;font-size:15px}
 #cpa li input{width:24px;height:24px}#cpa li.done label{color:var(--soft);text-decoration:line-through}#cpa li.now{background:light-dark(rgb(255 224 115/.55),rgb(255 210 63/.16))}#cpa li .plain{flex:none;font-size:14px;padding:8px}
 .focus{background:light-dark(rgb(255 224 115/.8),rgb(50 84 62/.7));padding:0 16px;border-radius:4px;margin:24px 0 0;color:var(--ink)}.focus[open]{padding-bottom:14px}.focus summary{font-weight:700;min-height:48px;padding:12px 0}.focus p{margin:0}
@@ -92,16 +92,20 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
     <div id="pack" role="group" aria-label="How happy they are"></div>
     <h1>Today</h1>
     <p id="sum" aria-live="polite"></p>
-    <section aria-labelledby="dogh">
-      <h2 id="dogh"><span>Puca and King</span><small id="dogn"></small></h2>
-      <ul class="tasks" id="dogtasks"></ul>
+    <section id="dogcard" aria-labelledby="dogh">
+      <p class="top"><b id="dogh">Puca and King</b><small id="dogn"></small></p>
+      <div class="bar"><i></i></div>
+      <label class="next" id="dognow"><input type="checkbox" id="dogbox"><span><b></b><small></small></span></label>
+      <div id="dogpotty"></div>
+      <p class="fin" id="dogdone" hidden>Puca and King are all taken care of today.</p>
+      <details id="dogall"><summary>All dog tasks</summary><ul class="tasks" id="dogtasks"></ul></details>
     </section>
     <h2 id="myh"><span>My day</span><small id="myn"></small></h2>
     <section id="cpa" aria-labelledby="cpah">
       <p class="top"><b id="cpah">CPA: ISC</b><small id="cpan"></small></p>
       <div class="bar"><i></i></div>
-      <label id="cpanow"><input type="checkbox" id="cpabox"><span><b></b><small></small></span></label>
-      <p id="cpadone" hidden>Every ISC step is done. Puca and King are very proud.</p>
+      <label class="next" id="cpanow"><input type="checkbox" id="cpabox"><span><b></b><small></small></span></label>
+      <p class="fin" id="cpadone" hidden>Every ISC step is done. Puca and King are very proud.</p>
       <details id="cpaall"><summary>All steps</summary><div></div></details>
     </section>
     <ul class="tasks" id="mytasks"></ul>
@@ -169,7 +173,17 @@ const BREEDS = {
   puca: { ...long, H: 4, s: .92, e: 'long', t: 'up', n: 3, f: 1, p: 'scruff', c: ['wool', 'beard', 'ear'] },
   king: { ...square, L: 10, s: 1.04, e: 'point', t: 'plume', n: 3, f: 1, p: 'sled', c: ['coal', 'snow', 'wheat'] },
 };
-const recipe = breed => ({ ...BREEDS[breed], id: breed });
+// They grow with every treat: treats needed, name, then body length, body height, legs and size for each dog.
+// A puppy keeps the same big head on a short body, which is what makes it look young.
+const AGES = [
+  [0, 'Tiny puppy', { puca: [6, 3, 1, .6], king: [6, 4, 2, .62] }],
+  [10, 'Puppy', { puca: [7, 3, 1, .7], king: [7, 4, 2, .74] }],
+  [25, 'Young dog', { puca: [9, 3, 2, .78], king: [8, 4, 3, .84] }],
+  [50, 'Almost grown', { puca: [10, 4, 2, .85], king: [9, 5, 3, .95] }],
+  [90, 'Full grown', { puca: [11, 4, 2, .92], king: [10, 5, 4, 1.04] }],
+];
+const ageOf = treats => AGES.findLastIndex(a => treats >= a[0]);
+const recipe = (breed, age = AGES.length - 1) => { const [L, H, leg, s] = AGES[age][2][breed]; return { ...BREEDS[breed], L, H, leg, s, id: breed + age }; };
 
 function dogBlocks(r, pose, frame, collar) {
   const b = new Blocks(), [ca, cb = ca, cc = cb] = r.c.map(k => C[k]);
@@ -530,7 +544,9 @@ function sync() {
       node.onclick = () => { if (a.until === Infinity) return; a.mode = 'joy'; a.since = performance.now(); a.until = a.since + 900; };
       actors.set(d.id, a);
     }
-    a.s = sheet(recipe(d.breed), unit, d.collar); a.key = '';
+    const age = ageOf(d.treats);
+    if (a.age !== undefined && age > a.age) setTimeout(() => { if (a.node.isConnected) say(a, age === AGES.length - 1 ? 'All grown up!' : 'I grew!', ''); }, 1500 + i * 500);
+    a.age = age; a.s = sheet(recipe(d.breed, age), unit, d.collar); a.key = '';
     a.tag.textContent = d.name;
     a.node.setAttribute('aria-label', `${d.name}, ${mood(joyOf(d)).toLowerCase()}. Pet ${d.name}`);
     if (calm.matches || a.x === undefined) place(a, performance.now());
@@ -673,16 +689,33 @@ function editable(id, field, label) {
   input.onblur = () => end(true); input.onkeydown = e => { if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); };
   return input;
 }
+// The order of the dogs' day, so the next thing to do comes first. Anything added goes last.
+const DOGDAY = ['morning walk', 'pup breakfast', 'afternoon walk', 'pup dinner', 'night walk'];
+const slot = t => { const i = [t.id.slice(8).replace(/-/g, ' '), t.text.trim().toLowerCase()].map(x => DOGDAY.indexOf(x)).find(i => i >= 0); return i ?? DOGDAY.length; };
+const dogTasks = now => now.filter(forDogs).sort((a, b) => slot(a) - slot(b));
+const nextDog = () => dogTasks(tasksNow()).find(t => !isDone(t));
+function finishDog(id, node, potty) {
+  check(id, true, node); const next = nextDog();
+  toast(next ? `Done. Next: ${next.text}.` : 'All dog tasks are done for today.', () => { check(id, false, node); if (potty) patch(id, { potty }); });
+}
+function drawDogs(own) {
+  const next = own.find(t => !isDone(t)), n = own.filter(isDone).length, walk = next && isWalk(next);
+  $('dogcard').hidden = !own.length; $('dogn').textContent = `${n} of ${own.length} done today`; $('dogcard').querySelector('.bar i').style.width = n / (own.length || 1) * 100 + '%';
+  $('dognow').hidden = !next; $('dogdone').hidden = !!next; $('dogbox').checked = false;
+  if (next) { $('dognow').querySelector('b').textContent = next.text; $('dognow').querySelector('small').textContent = walk ? `${pottyOf(next).length} of 4 pee and poop` : next.daily ? 'Every day' : 'Just once'; }
+  $('dogpotty').replaceChildren(...(walk ? [pottyRow(next, 'n')] : []));
+}
+$('dogbox').onchange = () => { const t = nextDog(); if (t) finishDog(t.id, $('dogbox')); };
 function pottyTick(id, what, button) {
   const t = { id, ...taskOf(id) }, had = pottyOf(t), got = had.includes(what) ? had.filter(x => x !== what) : [...had, what];
   patch(id, { potty: { on: today(), got } });
   // All four means the walk is finished too.
-  if (got.length === 4 && !isDone(t)) check(id, true, button); else render();
+  if (got.length === 4 && !isDone(t)) finishDog(id, button, { on: today(), got: had }); else render();
 }
-function pottyRow(t) {
+function pottyRow(t, pre = 'p') {
   const got = pottyOf(t);
   return el('div', { className: 'potty' }, ...['King', 'Puca'].map(name => el('div', {}, el('b', { textContent: name }), ...['Pee', 'Poop'].map(kind => {
-    const what = `${name}-${kind}`.toLowerCase(), b = el('button', { type: 'button', id: `p-${t.id}-${what}`, textContent: kind, ariaLabel: `${name} ${kind.toLowerCase()}, ${t.text}`, ariaPressed: String(got.includes(what)) });
+    const what = `${name}-${kind}`.toLowerCase(), b = el('button', { type: 'button', id: `${pre}-${t.id}-${what}`, textContent: kind, ariaLabel: `${name} ${kind.toLowerCase()}, ${t.text}`, ariaPressed: String(got.includes(what)) });
     b.onclick = () => { pottyTick(t.id, what, b); $(b.id)?.focus({ preventScroll: true }); };
     return b;
   }))));
@@ -694,6 +727,7 @@ function taskRow(t) {
     el('small', { textContent: walk ? `${pottyOf(t).length} of 4` : t.daily ? 'Daily' : '' }),
     el('button', { type: 'button', className: 'plain x', textContent: '\u00d7', ariaLabel: `Delete ${t.text}`, onclick: () => { const keep = docs.get(t.id), base = EVERYDAY.some(e => e.id === t.id); save(t.id, base ? { ...taskOf(t.id), gone: true } : null); render(); toast('Task deleted.', () => save(t.id, keep || null)); } }), walk ? pottyRow(t) : '');
 }
+const grow = n => { const next = AGES[ageOf(n) + 1]; return next ? `Grows in ${next[0] - n} ${next[0] - n === 1 ? 'treat' : 'treats'}` : 'As big as can be'; };
 let shownDay = '';
 function render() {
   if (!ready) return;
@@ -704,16 +738,16 @@ function render() {
   $('sum').textContent = !now.length ? 'Puca and King are waiting for something to do.' : left.length ? `${left.length} ${left.length === 1 ? 'task' : 'tasks'} left, ${now.length - left.length} done today` : 'All done. Puca and King got spoiled today.';
   drawFocus(); drawCpa();
   shownDay = today();
-  for (const [list, count, own] of [['dogtasks', 'dogn', now.filter(forDogs)], ['mytasks', 'myn', now.filter(t => !forDogs(t))]]) {
+  for (const [list, count, own] of [['dogtasks', '', dogTasks(now)], ['mytasks', 'myn', now.filter(t => !forDogs(t))]]) {
     $(list).replaceChildren(...own.filter(t => !isDone(t)).concat(own.filter(isDone)).map(taskRow));
-    $(count).textContent = own.length ? `${own.filter(isDone).length} of ${own.length} done` : '';
+    if (!count) drawDogs(own); else $(count).textContent = own.length ? `${own.filter(isDone).length} of ${own.length} done` : '';
   }
   $('none').hidden = !!now.length;
   $('old').hidden = !old.length; $('old').firstElementChild.textContent = `Finished before today (${old.length})`;
   $('old').lastElementChild.replaceChildren(...old.reverse().slice(0, 100).map(t => el('li', { textContent: t.text })));
   $('pack').replaceChildren(...dogs().map(d => {
     const j = joyOf(d), bar = el('i'); bar.style.width = j + '%';
-    return el('div', {}, el('p', {}, el('b', { textContent: d.name }), el('small', { textContent: `${d.treats} ${d.treats === 1 ? 'treat' : 'treats'}` })), el('div', { className: 'bar' }, bar), el('small', { textContent: mood(j) }));
+    return el('div', {}, el('p', {}, el('b', { textContent: d.name }), el('small', { textContent: `${d.treats} ${d.treats === 1 ? 'treat' : 'treats'}` })), el('div', { className: 'bar' }, bar), el('small', { textContent: mood(j) }), el('small', { className: 'age', textContent: AGES[ageOf(d.treats)][1] }), el('small', { textContent: grow(d.treats) }));
   }));
 }
 
