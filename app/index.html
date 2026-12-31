@@ -56,18 +56,22 @@ ul{list-style:none;margin:0;padding:0}
 .potty{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}.potty div{display:flex;align-items:center;gap:5px}.potty b{font-size:14px;margin-right:2px}
 .potty button{flex:1;min-height:44px;padding:0 4px;border:2px solid var(--line);border-radius:4px;background:var(--field);font-size:14px;cursor:pointer}
 .potty button[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--ongo);font-weight:700}
+.tasks li>input[type=text]{flex:1 1 0;width:0}#list #goals{margin-top:28px}#goals .tasks{color:var(--ink)}#goals .tasks li{flex-wrap:wrap}#goals .tasks .txt{flex:1 1 0}#goals .tasks li:last-child{border:0}
+.count{flex:1 0 100%;display:flex;align-items:center;gap:8px;padding-bottom:12px}.count .bar{flex:1;margin:0}.count input{width:84px;text-align:end}.count .btn{padding:8px 12px}
+.count input,#goalto{min-height:44px;padding:6px 8px;border:2px solid var(--line);border-radius:4px;background:var(--field)}
+#goalform{display:grid;gap:10px;padding-bottom:14px;color:var(--ink)}#goalnum{display:flex;align-items:center;justify-content:space-between;gap:10px}#goalto{width:110px}#goalhint{font-size:15px;font-weight:700}
 .empty{color:var(--soft);padding:16px 0;margin:0}
 #pack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 20px}
 #pack>div{padding:10px 12px;border:3px solid var(--line);border-radius:4px;background:var(--field)}
 #pack p{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:6px}#pack>div>small{display:block}#pack .age{color:var(--ink);font-weight:700}#pack small{font-size:13px;color:var(--soft)}
 .bar{height:10px;background:var(--line);margin:6px 0 2px;border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--go);transition:width .5s steps(6)}
-:is(#cpa,#dogcard){border:3px solid var(--line);border-radius:4px;background:var(--field);padding:10px 12px 0;margin:0 0 20px}
-:is(#cpa,#dogcard) p{margin:0}:is(#cpa,#dogcard) .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}:is(#cpa,#dogcard) small{font-size:14px;color:var(--soft)}
+:is(#cpa,#dogcard,#goals){border:3px solid var(--line);border-radius:4px;background:var(--field);padding:10px 12px 0;margin:0 0 20px}
+:is(#cpa,#dogcard,#goals) p{margin:0}:is(#cpa,#dogcard,#goals) .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}:is(#cpa,#dogcard,#goals) small{font-size:14px;color:var(--soft)}
 .next{display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 0;cursor:pointer}.next b,.next small{display:block;line-height:1.3}
-:is(#cpa,#dogcard) details{margin:0;border-top:1px solid var(--line)}#cpa .part{color:var(--ink)}#cpa .part summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;line-height:1.3}#cpa .part summary span{flex:1}#cpa .part summary small{white-space:nowrap}#cpa .part li:last-child{border:0}
+:is(#cpa,#dogcard,#goals) details{margin:0;border-top:1px solid var(--line)}#cpa .part{color:var(--ink)}#cpa .part summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;line-height:1.3}#cpa .part summary span{flex:1}#cpa .part summary small{white-space:nowrap}#cpa .part li:last-child{border:0}
 .hex{flex:none;display:grid;place-items:center;width:28px;height:30px;font:700 16px/1 system-ui,sans-serif;background:var(--line);color:var(--ink);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.hex.done{background:#2f9e6e;color:#fff}.hex.now{background:#ffc861;color:#3a2a08}
-:is(#cpa,#dogcard) .fin{padding:12px 0}
+:is(#cpa,#dogcard,#goals) .fin{padding:12px 0}
 #cpa li{display:flex;align-items:center;gap:4px;min-height:48px;border-bottom:1px solid var(--line)}#cpa li label{flex:1;display:flex;gap:10px;align-items:center;min-height:48px;cursor:pointer;line-height:1.3;font-size:15px}
 #cpa li input{width:24px;height:24px}#cpa li.done label{color:var(--soft);text-decoration:line-through}#cpa li.now{background:light-dark(rgb(255 224 115/.55),rgb(255 210 63/.16))}#cpa li .plain{flex:none;font-size:14px;padding:8px}
 .focus{background:light-dark(rgb(255 224 115/.8),rgb(50 84 62/.7));padding:0 16px;border-radius:4px;margin:24px 0 0;color:var(--ink)}.focus[open]{padding-bottom:14px}.focus summary{font-weight:700;min-height:48px;padding:12px 0}.focus p{margin:0}
@@ -118,6 +122,20 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
       <p id="hint" role="status" hidden></p>
       <div class="opts"><label class="chk"><input type="checkbox" id="every"> Repeat every day</label><label class="chk"><input type="checkbox" id="fordogs"> For the dogs</label></div>
     </form>
+    <section id="goals" aria-labelledby="goalh">
+      <p class="top"><b id="goalh">2027 goals</b><small id="goaln"></small></p>
+      <div class="bar"><i></i></div>
+      <ul class="tasks" id="goallist"></ul>
+      <p class="fin" id="nogoals">What do you want to do in 2027? Every goal you reach is 10 treats each for Puca and King.</p>
+      <details id="goaladd"><summary>Add a goal</summary>
+        <form id="goalform">
+          <input type="text" id="goaltext" aria-label="New goal" placeholder="Like Pass the CPA exam" maxlength="60" autocomplete="off" aria-describedby="goalhint">
+          <label id="goalnum"><span>Number to reach (optional)</span><input type="number" id="goalto" min="1" max="1000000" step="any" inputmode="decimal" placeholder="12"></label>
+          <p id="goalhint" role="status" hidden></p>
+          <button class="btn">Add goal</button>
+        </form>
+      </details>
+    </section>
     <details class="focus" id="focus"><summary>Focus timer</summary>
       <form id="set">
         <div id="mins"><button type="button" data-m="15">15</button><button type="button" data-m="25">25</button><button type="button" data-m="45">45</button><button type="button" data-m="60">60</button><input type="number" id="len" min="5" max="180" step="1" value="25" required aria-label="Focus length in minutes"><span>minutes</span><button class="btn">Start</button></div>
@@ -479,6 +497,53 @@ function drawCpa() {
 }
 $('cpabox').onchange = () => { const x = nextStep(); if (x) tickStep(x, true, $('cpabox')); };
 
+/* ---------- goals for the year: typed in by hand and saved only on this device ---------- */
+const PRIZE = 10; // treats for each dog when a goal is reached
+const goalDone = g => !!g.done, tidy = v => Math.round(Math.max(0, Math.min(1e6, +v || 0)) * 100) / 100;
+const prize = n => { for (const d of dogs()) keepDog(d, joyOf(d) + Math.sign(n) * BITE, n); };
+function setGoal(id, more, node) {
+  const g = docs.get(id); if (!g) return;
+  const was = goalDone(g), next = { ...g, ...more }, from = node.getBoundingClientRect();
+  if (next.to) next.done = next.n >= next.to ? g.done || today() : '';
+  save(id, next);
+  if (!was && next.done) { prize(PRIZE); tossAll(from, false).then(() => { for (const a of actors.values()) { cheer(a, 3600); a.then = 'zoom'; } }); }
+  if (was && !next.done) prize(-PRIZE);
+  render();
+  if (!was && next.done) toast(`Goal reached: ${g.text}!`, () => { if (docs.get(id)?.done) { prize(-PRIZE); save(id, g); } });
+}
+function goalRow(g) {
+  const done = goalDone(g), num = v => v.toLocaleString(), row = el('li', { className: done ? 'done' : '' });
+  if (!g.to) { const box = el('input', { type: 'checkbox', id: 'g-' + g.id, checked: done, ariaLabel: g.text }); box.onchange = () => { setGoal(g.id, { done: box.checked ? today() : '' }, box); $('g-' + g.id)?.focus({ preventScroll: true }); }; row.append(el('label', { className: 'hit' }, box)); }
+  row.append(editable(g.id, 'text', 'Edit goal'), el('small', { textContent: done ? 'Reached' : g.to ? `${Math.floor(g.n / g.to * 100)}%` : '' }),
+    el('button', { type: 'button', className: 'plain x', textContent: '\u00d7', ariaLabel: `Delete ${g.text}`, onclick: () => { const keep = docs.get(g.id); save(g.id, null); render(); toast('Goal deleted.', () => save(g.id, keep)); } }));
+  if (g.to) {
+    const bar = el('i'), at = el('input', { type: 'number', id: 'n-' + g.id, value: g.n, min: 0, max: 1e6, step: 'any', inputMode: 'decimal', ariaLabel: `Progress on ${g.text}` });
+    bar.style.width = Math.min(100, g.n / g.to * 100) + '%';
+    at.onfocus = () => at.select(); at.onkeydown = e => { if (e.key === 'Enter') at.blur(); };
+    // Saved after the box is left, so the list can be drawn again.
+    at.onchange = () => { const n = tidy(at.value); at.blur(); setGoal(g.id, { n }, at); };
+    row.append(el('div', { className: 'count' }, el('div', { className: 'bar' }, bar), at, el('span', { textContent: `of ${num(g.to)}` }), done ? '' : el('button', { type: 'button', className: 'btn', id: 'a-' + g.id, textContent: '+1', ariaLabel: `Add 1 to ${g.text}`, onclick: e => { setGoal(g.id, { n: tidy(docs.get(g.id).n + 1) }, e.currentTarget); $('a-' + g.id)?.focus({ preventScroll: true }); } })));
+  }
+  return row;
+}
+function drawGoals() {
+  // Leave a number alone while it is being typed.
+  if (document.activeElement?.id.startsWith('n-')) return;
+  const goals = all('goal'), n = goals.filter(goalDone).length;
+  $('goaln').textContent = goals.length ? `${n} of ${goals.length} reached` : ''; $('goals').querySelector('.bar i').style.width = n / (goals.length || 1) * 100 + '%';
+  $('nogoals').hidden = !!goals.length; $('goallist').replaceChildren(...goals.filter(g => !g.done).concat(goals.filter(goalDone)).map(goalRow));
+}
+const goalHint = text => { $('goalhint').hidden = !text; $('goalhint').textContent = text; };
+$('goaltext').oninput = () => goalHint('');
+$('goalform').onsubmit = e => {
+  e.preventDefault();
+  const text = $('goaltext').value.trim().replace(/\s+/g, ' '), bad = problem(text).replace('a task yet', 'a goal yet').replace(/like "Laundry" or "Walk the dogs"/, 'like "Read 12 books"');
+  goalHint(bad); if (bad) return $('goaltext').focus();
+  const to = $('goalto').value ? tidy($('goalto').value) : 0;
+  save(uid('g'), { k: 'goal', text, to, n: 0, done: '', at: Date.now() });
+  $('goaltext').value = $('goalto').value = ''; $('goaladd').open = false; render(); toast('Goal added.');
+};
+
 /* ---------- focus timer: kept as start and end times, so it survives a reload ---------- */
 const session = () => all('focus').find(f => !f.done);
 let audio = null, lenSet = false;
@@ -763,7 +828,7 @@ function render() {
   $('load').hidden = true; $('list').hidden = false; sync();
   const tasks = tasksNow(), now = tasks.filter(t => t.daily || !t.done || t.done === today()), old = tasks.filter(t => !now.includes(t)), left = now.filter(t => !isDone(t));
   $('sum').textContent = !now.length ? 'Puca and King are waiting for something to do.' : left.length ? `${left.length} ${left.length === 1 ? 'task' : 'tasks'} left, ${now.length - left.length} done today` : 'All done. Puca and King got spoiled today.';
-  drawFocus(); drawCpa();
+  drawFocus(); drawCpa(); drawGoals();
   shownDay = today();
   for (const [list, count, own] of [['dogtasks', '', dogTasks(now)], ['mytasks', 'myn', now.filter(t => !forDogs(t))]]) {
     $(list).replaceChildren(...own.filter(t => !isDone(t)).concat(own.filter(isDone)).map(taskRow));
