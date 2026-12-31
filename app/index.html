@@ -54,9 +54,15 @@ ul{list-style:none;margin:0;padding:0}
 .empty{color:var(--soft);padding:16px 0;margin:0}
 #pack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 20px}
 #pack>div{padding:10px 12px;border:3px solid var(--line);border-radius:4px;background:var(--field)}
-#pack small{font-size:13px;color:var(--soft)}
+#pack p{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:6px}#pack small{font-size:13px;color:var(--soft)}
 .bar{height:10px;background:var(--line);margin:6px 0 2px;border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--go);transition:width .5s steps(6)}
+#cpa{border:3px solid var(--line);border-radius:4px;background:var(--field);padding:10px 12px 0;margin:0 0 20px}
+#cpa p{margin:0}#cpa .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}#cpa small{font-size:14px;color:var(--soft)}
+#cpanow{display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 0;cursor:pointer}#cpanow b,#cpanow small{display:block;line-height:1.3}
+#cpa details{margin:0;border-top:1px solid var(--line)}#cpa h3{font-size:15px;margin:12px 0 2px}#cpa #cpadone{padding:12px 0}
+#cpa li{display:flex;align-items:center;gap:4px;min-height:48px;border-bottom:1px solid var(--line)}#cpa li label{flex:1;display:flex;gap:10px;align-items:center;min-height:48px;cursor:pointer;line-height:1.3;font-size:15px}
+#cpa li input{width:24px;height:24px}#cpa li.done label{color:var(--soft);text-decoration:line-through}#cpa li.now{background:light-dark(rgb(255 224 115/.55),rgb(255 210 63/.16))}#cpa li .plain{flex:none;font-size:14px;padding:8px}
 .focus{background:light-dark(rgb(255 224 115/.8),rgb(50 84 62/.7));padding:0 16px;border-radius:4px;margin:24px 0 0;color:var(--ink)}.focus[open]{padding-bottom:14px}.focus summary{font-weight:700;min-height:48px;padding:12px 0}.focus p{margin:0}
 #mins{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#mins button[data-m]{min-width:48px;min-height:44px;border:2px solid var(--ink);border-radius:4px;background:none;font-weight:700;cursor:pointer}
 #mins button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -79,6 +85,13 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
 
   <div id="list" hidden>
     <div id="pack" role="group" aria-label="How happy they are"></div>
+    <section id="cpa" aria-labelledby="cpah">
+      <p class="top"><b id="cpah">CPA: ISC</b><small id="cpan"></small></p>
+      <div class="bar"><i></i></div>
+      <label id="cpanow"><input type="checkbox" id="cpabox"><span><b></b><small></small></span></label>
+      <p id="cpadone" hidden>Every ISC step is done. Puca and King are very proud.</p>
+      <details id="cpaall"><summary>All steps</summary><div></div></details>
+    </section>
     <h1>Today</h1>
     <p id="sum" aria-live="polite"></p>
     <ul id="tasks"></ul>
@@ -359,6 +372,51 @@ const isDone = t => t.daily ? t.done === today() : !!t.done;
 
 const feed = d => keepDog(d, joyOf(d) + BITE, 1);
 
+/* ---------- CPA exam: the ISC study plan ---------- */
+// Which steps are done is saved on the device, never in this file.
+const PLAN = [
+  ['s1', 'S1: Regulations, standards and frameworks', ['NIST frameworks', 'Privacy and data security standards', 'CIS Critical Security Controls', '', 'COBIT 2019 framework']],
+  ['s2', 'S2: Information systems and data management', ['IT infrastructure', 'Enterprise and accounting systems', 'Availability, resiliency and disaster recovery', 'Change management', 'Data life cycle', 'Data storage and database design', 'Data extraction, integration and process documentation']],
+];
+const STEPS = PLAN.flatMap(([id, part, mods]) => [
+  ...mods.flatMap((name, i) => { const m = `${id.toUpperCase()} M${i + 1}`, title = name ? `${m}: ${name}` : m; return [{ id: `${id}m${i + 1}l`, part, title, work: 'Lesson and notes' }, { id: `${id}m${i + 1}q`, part, title, work: 'Practice questions' }]; }),
+  { id: id + 'r', part, title: `${id.toUpperCase()} review`, work: 'Review sheet and redo missed questions' },
+]).concat([['fx', 'Full ISC practice exam', 'Take it start to finish'], ['fr', 'Practice exam review', 'Go over everything you missed'], ['fs', 'Schedule the ISC exam', 'Book your date']].map(([id, title, work]) => ({ id, part: 'Final', title, work })));
+const CPA = 'cpa-isc', cpaDone = () => docs.get(CPA)?.done || {};
+const saveCpa = done => save(CPA, { k: 'cpa', done });
+const nextStep = () => STEPS.find(x => !cpaDone()[x.id]);
+function tickStep(step, on, box) {
+  const before = cpaDone(), from = box.getBoundingClientRect(), done = { ...before };
+  // Steps passed over with "I'm here" are marked 'before': they never earned a treat, so unticking takes none back.
+  const back = () => { for (const d of dogs()) keepDog(d, joyOf(d) - BITE, -1); };
+  if (!on) { if (before[step.id] !== 'before') back(); delete done[step.id]; saveCpa(done); return render(); }
+  done[step.id] = today(); saveCpa(done); dogs().forEach(feed);
+  const all = STEPS.every(x => done[x.id]), part = STEPS.filter(x => x.part === step.part).every(x => done[x.id]);
+  render(); tossAll(from, false).then(() => { if (part) for (const a of actors.values()) { cheer(a, 3600); a.then = 'zoom'; } });
+  const next = nextStep();
+  toast(all ? 'You finished the whole ISC plan!' : part ? `${step.part.split(':')[0]} is finished!` : `Done. Next: ${next.title}, ${next.work.toLowerCase()}.`, () => { back(); const now = { ...cpaDone() }; delete now[step.id]; saveCpa(now); });
+}
+function startAt(step) {
+  const before = cpaDone(), at = STEPS.indexOf(step), done = {};
+  STEPS.slice(0, at).forEach(x => { done[x.id] = before[x.id] || 'before'; });
+  saveCpa(done); render(); toast(`You are now at ${step.title}.`, () => saveCpa(before));
+}
+function drawCpa() {
+  const done = cpaDone(), next = nextStep(), n = STEPS.filter(x => done[x.id]).length;
+  $('cpan').textContent = `${n} of ${STEPS.length} steps`; $('cpa').querySelector('.bar i').style.width = n / STEPS.length * 100 + '%';
+  $('cpanow').hidden = !next; $('cpadone').hidden = !!next; $('cpabox').checked = false;
+  if (next) { $('cpanow').querySelector('b').textContent = next.title; $('cpanow').querySelector('small').textContent = next.work; }
+  let part = '', ul; const kids = [];
+  for (const x of STEPS) {
+    if (x.part !== part) { part = x.part; const own = STEPS.filter(y => y.part === part); kids.push(el('h3', { textContent: `${part} (${own.filter(y => done[y.id]).length}/${own.length})` }), ul = el('ul')); }
+    const box = el('input', { type: 'checkbox', id: 'cpa-' + x.id, checked: !!done[x.id] });
+    box.onchange = () => { tickStep(x, box.checked, box); $('cpa-' + x.id).focus({ preventScroll: true }); };
+    ul.append(el('li', { className: done[x.id] ? 'done' : x === next ? 'now' : '' }, el('label', {}, box, `${x.title}, ${x.work.toLowerCase()}`), x === next ? '' : el('button', { type: 'button', className: 'plain', textContent: "I'm here", ariaLabel: `I'm at ${x.title}, ${x.work.toLowerCase()}`, onclick: () => startAt(x) })));
+  }
+  $('cpaall').lastElementChild.replaceChildren(...kids);
+}
+$('cpabox').onchange = () => { const x = nextStep(); if (x) tickStep(x, true, $('cpabox')); };
+
 /* ---------- focus timer: kept as start and end times, so it survives a reload ---------- */
 const session = () => all('focus').find(f => !f.done);
 let audio = null, lenSet = false;
@@ -608,13 +666,13 @@ function render() {
   $('load').hidden = true; $('list').hidden = false; sync();
   const tasks = tasksNow(), now = tasks.filter(t => t.daily || !t.done || t.done === today()), old = tasks.filter(t => !now.includes(t)), left = now.filter(t => !isDone(t));
   $('sum').textContent = !now.length ? 'Puca and King are waiting for something to do.' : left.length ? `${left.length} ${left.length === 1 ? 'task' : 'tasks'} left, ${now.length - left.length} done today` : 'All done. Puca and King got spoiled today.';
-  drawFocus();
+  drawFocus(); drawCpa();
   $('tasks').replaceChildren(...left.concat(now.filter(isDone)).map(taskRow)); $('none').hidden = !!now.length;
   $('old').hidden = !old.length; $('old').firstElementChild.textContent = `Finished before today (${old.length})`;
   $('old').lastElementChild.replaceChildren(...old.reverse().slice(0, 100).map(t => el('li', { textContent: t.text })));
   $('pack').replaceChildren(...dogs().map(d => {
     const j = joyOf(d), bar = el('i'); bar.style.width = j + '%';
-    return el('div', {}, el('b', { textContent: d.name }), el('div', { className: 'bar' }, bar), el('small', { textContent: `${mood(j)}, ${d.treats} ${d.treats === 1 ? 'treat' : 'treats'}` }));
+    return el('div', {}, el('p', {}, el('b', { textContent: d.name }), el('small', { textContent: `${d.treats} ${d.treats === 1 ? 'treat' : 'treats'}` })), el('div', { className: 'bar' }, bar), el('small', { textContent: mood(j) }));
   }));
 }
 
@@ -654,6 +712,8 @@ setInterval(render, 60000); setInterval(tick, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); tick(); } });
 requestAnimationFrame(step);
 useBrowser();
+// The same app open in another tab on this device follows along at once.
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { arrive(JSON.parse(e.newValue)); } catch {} });
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
