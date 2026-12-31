@@ -404,7 +404,7 @@ const dogs = () => PAIR.map(([id, name, breed, collar]) => ({ k: 'dog', joy: 55,
 const dogOf = id => dogs().find(d => d.id === id);
 const keepDog = (d, joy, n) => save(d.id, { ...docs.get(d.id), k: 'dog', name: d.name, breed: d.breed, at: d.at, joy: Math.max(10, Math.min(100, joy)), joyAt: Date.now(), treats: Math.max(0, d.treats + n) });
 // Everyday tasks, always there unless deleted. Nothing is saved for one until it is ticked, renamed or deleted.
-const EVERYDAY = ['Morning walk', 'Afternoon walk', 'Night walk', 'Pup breakfast', 'Pup dinner', 'Studying', 'Cooking', 'Breaktime'].map((text, i) => ({ id: 't-every-' + text.toLowerCase().replace(/ /g, '-'), k: 'task', text, daily: true, done: '', fed: '', at: i }));
+const EVERYDAY = ['Morning walk', 'Afternoon walk', 'Night walk', 'Pup breakfast', 'Pup dinner', 'Studying', 'Cooking', 'Breaktime', 'Gym', 'Streaming', 'Reading', 'Cleaning'].map((text, i) => ({ id: 't-every-' + text.toLowerCase().replace(/ /g, '-'), k: 'task', text, daily: true, done: '', fed: '', at: i }));
 // Goals that are always there unless deleted. How far along they are is saved only on the device.
 const TIERS = ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum'], RANKS = [...TIERS.flatMap(t => ['IV', 'III', 'II', 'I'].map(d => `${t} ${d}`)), 'Emerald or higher'];
 const GOALS = [
@@ -423,7 +423,8 @@ const forDogs = t => !!t.dog || isWalk(t) || MEALS.includes(t.id.slice(8).replac
 const pottyOf = t => t.potty?.on === today() ? t.potty.got : [];
 // Monday to Friday there are two walks, so the afternoon one waits for the weekend.
 const isWorkday = () => { const d = new Date().getDay(); return d > 0 && d < 6; };
-const restsToday = t => t.id === AFTERNOON && isWorkday() && t.done !== today() && !pottyOf(t).length;
+const SUNDAYS = ['t-every-cleaning'];
+const restsToday = t => t.done !== today() && !pottyOf(t).length && (t.id === AFTERNOON && isWorkday() || SUNDAYS.includes(t.id) && new Date().getDay() !== 0);
 const tasksNow = () => {
   const own = all('task').filter(t => !EVERYDAY.some(e => e.id === t.id));
   // Someone who already typed one of these as a daily task does not get it twice.
@@ -920,7 +921,7 @@ function taskRow(t) {
   const walk = isWalk(t), done = isDone(t), box = el('input', { type: 'checkbox', id: 'c-' + t.id, checked: done, ariaLabel: t.text });
   box.onchange = () => { box.checked && forDogs(t) ? finishDog(t.id, box) : check(t.id, box.checked, box); $('c-' + t.id)?.focus({ preventScroll: true }); };
   return el('li', { className: (done ? 'done' : '') + (walk ? ' walk' : '') }, el('label', { className: 'hit' }, box), editable(t.id, 'text', 'Edit task'),
-    el('small', { textContent: walk ? `${pottyOf(t).length} of 4` : t.daily ? 'Daily' : '' }),
+    el('small', { textContent: walk ? `${pottyOf(t).length} of 4` : SUNDAYS.includes(t.id) ? 'Sundays' : t.daily ? 'Daily' : '' }),
     el('button', { type: 'button', className: 'plain x', textContent: '\u00d7', ariaLabel: `Delete ${t.text}`, onclick: () => { const keep = docs.get(t.id), base = EVERYDAY.some(e => e.id === t.id); save(t.id, base ? { ...taskOf(t.id), gone: true } : null); render(); toast('Task deleted.', () => save(t.id, keep || null)); } }), walk ? pottyRow(t) : '');
 }
 const grow = n => { const next = AGES[ageOf(n) + 1]; return next ? `Grows in ${next[0] - n} ${next[0] - n === 1 ? 'treat' : 'treats'}` : 'As big as can be'; };
@@ -985,6 +986,28 @@ setInterval(() => { if (shownDay && shownDay !== today()) { if (editing) $('edit
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); tick(); } });
 requestAnimationFrame(step);
 useBrowser();
+/* ---------- updates: when opened, look for a newer published version and switch to it ---------- */
+const BUILD = '__BUILD__'; // filled in when GitHub publishes the app
+let newer = '', lookedAt = 0;
+async function look() {
+  if (!/^[0-9a-f]{40}$/.test(BUILD) || document.hidden || newer || Date.now() - lookedAt < 60000) return;
+  lookedAt = Date.now();
+  try {
+    const res = await fetch('./', { cache: 'no-store' }), found = res.ok && (await res.text()).match(/const BUILD = '([0-9a-f]{40})'/)?.[1];
+    // Each version is tried once per visit, so a slow server can never cause endless reloading.
+    if (found && found !== BUILD && sessionStorage.getItem('pixel-pups-tried') !== found) { newer = found; switchOver(); }
+  } catch {}
+}
+// Wait for a quiet moment: nothing half typed, no Undo showing, no focus session, nothing still saving.
+function switchOver() {
+  if (!newer) return;
+  const typing = editing || /^(INPUT|SELECT)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'checkbox' || $('new').value || $('goaltext').value;
+  if (typing || busy.size || session() || !$('toast').hidden || !$('copyask').hidden || [...actors.values()].some(a => a.until === Infinity)) return;
+  sessionStorage.setItem('pixel-pups-tried', newer); sessionStorage.setItem('pixel-pups-updated', '1'); newer = ''; location.reload();
+}
+if (sessionStorage.getItem('pixel-pups-updated')) { sessionStorage.removeItem('pixel-pups-updated'); toast('Updated to the newest version.'); }
+look(); setInterval(switchOver, 3000); setInterval(look, 30 * 60000);
+document.addEventListener('visibilitychange', look); addEventListener('online', look);
 // The same app open in another tab on this device follows along at once.
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) try { arrive(JSON.parse(e.newValue)); } catch {} });
 navigator.storage?.persist?.().catch(() => {});
