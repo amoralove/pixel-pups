@@ -51,6 +51,10 @@ ul{list-style:none;margin:0;padding:0}
 #tasks .done .txt{text-decoration:line-through;color:var(--soft)}
 #tasks .x{width:44px;padding:0;font-size:24px;line-height:1;text-decoration:none}
 #tasks small{color:var(--soft);font-size:13px;white-space:nowrap}
+#tasks li.walk{flex-wrap:wrap;padding-bottom:10px}#tasks .walk .txt{flex:1 1 0}
+.potty{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}.potty div{display:flex;align-items:center;gap:5px}.potty b{font-size:14px;margin-right:2px}
+.potty button{flex:1;min-height:44px;padding:0 4px;border:2px solid var(--line);border-radius:4px;background:var(--field);font-size:14px;cursor:pointer}
+.potty button[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--ongo);font-weight:700}
 .empty{color:var(--soft);padding:16px 0;margin:0}
 #pack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 20px}
 #pack>div{padding:10px 12px;border:3px solid var(--line);border-radius:4px;background:var(--field)}
@@ -345,11 +349,19 @@ const keepDog = (d, joy, n) => save(d.id, { ...docs.get(d.id), k: 'dog', name: d
 // Everyday tasks, always there unless deleted. Nothing is saved for one until it is ticked, renamed or deleted.
 const EVERYDAY = ['Morning walk', 'Afternoon walk', 'Night walk', 'Pup breakfast', 'Pup dinner', 'Studying', 'Cooking', 'Breaktime'].map((text, i) => ({ id: 't-every-' + text.toLowerCase().replace(/ /g, '-'), k: 'task', text, daily: true, done: '', fed: '', at: i }));
 const taskOf = id => { const base = EVERYDAY.find(t => t.id === id), own = docs.get(id); if (!base && !own) return null; const { id: _, ...rest } = { ...base, ...own }; return rest; };
+// Walks: each dog's pee and poop is noted on the walk itself and starts fresh every day.
+const WALKS = ['Morning walk', 'Afternoon walk', 'Night walk'].map(x => x.toLowerCase());
+const AFTERNOON = 't-every-afternoon-walk';
+const isWalk = t => t.daily && (WALKS.includes(t.id.slice(8).replace(/-/g, ' ')) || WALKS.includes(t.text.trim().toLowerCase()));
+const pottyOf = t => t.potty?.on === today() ? t.potty.got : [];
+// Monday to Friday there are two walks, so the afternoon one waits for the weekend.
+const isWorkday = () => { const d = new Date().getDay(); return d > 0 && d < 6; };
+const restsToday = t => t.id === AFTERNOON && isWorkday() && t.done !== today() && !pottyOf(t).length;
 const tasksNow = () => {
   const own = all('task').filter(t => !EVERYDAY.some(e => e.id === t.id));
   // Someone who already typed one of these as a daily task does not get it twice.
   const twin = e => !docs.has(e.id) && own.some(t => t.daily && t.text.trim().toLowerCase() === e.text.toLowerCase());
-  return [...EVERYDAY.filter(e => !twin(e)).map(e => ({ id: e.id, ...taskOf(e.id) })).filter(t => !t.gone), ...own];
+  return [...EVERYDAY.filter(e => !twin(e)).map(e => ({ id: e.id, ...taskOf(e.id) })).filter(t => !t.gone && !restsToday(t)), ...own];
 };
 const patch = (id, more) => taskOf(id) && save(id, { ...taskOf(id), ...more });
 function arrive(rows) {
@@ -652,12 +664,26 @@ function editable(id, field, label) {
   input.onblur = () => end(true); input.onkeydown = e => { if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); };
   return input;
 }
+function pottyTick(id, what, button) {
+  const t = { id, ...taskOf(id) }, had = pottyOf(t), got = had.includes(what) ? had.filter(x => x !== what) : [...had, what];
+  patch(id, { potty: { on: today(), got } });
+  // All four means the walk is finished too.
+  if (got.length === 4 && !isDone(t)) check(id, true, button); else render();
+}
+function pottyRow(t) {
+  const got = pottyOf(t);
+  return el('div', { className: 'potty' }, ...['King', 'Puca'].map(name => el('div', {}, el('b', { textContent: name }), ...['Pee', 'Poop'].map(kind => {
+    const what = `${name}-${kind}`.toLowerCase(), b = el('button', { type: 'button', id: `p-${t.id}-${what}`, textContent: kind, ariaLabel: `${name} ${kind.toLowerCase()}, ${t.text}`, ariaPressed: String(got.includes(what)) });
+    b.onclick = () => { pottyTick(t.id, what, b); $(b.id)?.focus({ preventScroll: true }); };
+    return b;
+  }))));
+}
 function taskRow(t) {
-  const done = isDone(t), box = el('input', { type: 'checkbox', id: 'c-' + t.id, checked: done, ariaLabel: t.text });
+  const walk = isWalk(t), done = isDone(t), box = el('input', { type: 'checkbox', id: 'c-' + t.id, checked: done, ariaLabel: t.text });
   box.onchange = () => { check(t.id, box.checked, box); $('c-' + t.id)?.focus({ preventScroll: true }); };
-  return el('li', { className: done ? 'done' : '' }, el('label', { className: 'hit' }, box), editable(t.id, 'text', 'Edit task'),
-    el('small', { textContent: t.daily ? 'Daily' : '' }),
-    el('button', { type: 'button', className: 'plain x', textContent: '\u00d7', ariaLabel: `Delete ${t.text}`, onclick: () => { const keep = docs.get(t.id), base = EVERYDAY.some(e => e.id === t.id); save(t.id, base ? { ...taskOf(t.id), gone: true } : null); render(); toast('Task deleted.', () => save(t.id, keep || null)); } }));
+  return el('li', { className: (done ? 'done' : '') + (walk ? ' walk' : '') }, el('label', { className: 'hit' }, box), editable(t.id, 'text', 'Edit task'),
+    el('small', { textContent: walk ? `${pottyOf(t).length} of 4` : t.daily ? 'Daily' : '' }),
+    el('button', { type: 'button', className: 'plain x', textContent: '\u00d7', ariaLabel: `Delete ${t.text}`, onclick: () => { const keep = docs.get(t.id), base = EVERYDAY.some(e => e.id === t.id); save(t.id, base ? { ...taskOf(t.id), gone: true } : null); render(); toast('Task deleted.', () => save(t.id, keep || null)); } }), walk ? pottyRow(t) : '');
 }
 function render() {
   if (!ready) return;
