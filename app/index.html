@@ -57,7 +57,7 @@ ul{list-style:none;margin:0;padding:0}
 .potty button{flex:1;min-height:44px;padding:0 4px;border:2px solid var(--line);border-radius:4px;background:var(--field);font-size:14px;cursor:pointer}
 .potty button[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--ongo);font-weight:700}
 .empty{color:var(--soft);padding:16px 0;margin:0}
-#pack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}
+#pack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 20px}
 #pack>div{padding:10px 12px;border:3px solid var(--line);border-radius:4px;background:var(--field)}
 #pack p{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:6px}#pack small{font-size:13px;color:var(--soft)}
 .bar{height:10px;background:var(--line);margin:6px 0 2px;border-radius:2px;overflow:hidden}
@@ -89,11 +89,11 @@ details{margin-top:14px;color:var(--soft)}summary{min-height:44px;padding:10px 0
   <p id="load" role="status">Calling the dogs…</p>
 
   <div id="list" hidden>
+    <div id="pack" role="group" aria-label="How happy they are"></div>
     <h1>Today</h1>
     <p id="sum" aria-live="polite"></p>
     <section aria-labelledby="dogh">
       <h2 id="dogh"><span>Puca and King</span><small id="dogn"></small></h2>
-      <div id="pack" role="group" aria-label="How happy they are"></div>
       <ul class="tasks" id="dogtasks"></ul>
     </section>
     <h2 id="myh"><span>My day</span><small id="myn"></small></h2>
