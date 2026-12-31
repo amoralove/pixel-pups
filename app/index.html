@@ -201,21 +201,21 @@ const BREEDS = {
   puca: { ...long, H: 4, s: .92, e: 'long', t: 'up', n: 3, f: 1, p: 'scruff', c: ['wool', 'beard', 'ear'] },
   king: { ...square, L: 10, s: 1.04, e: 'point', t: 'plume', n: 3, f: 1, p: 'sled', c: ['coal', 'snow', 'wheat'] },
 };
-// They grow with every treat, over about a year at 5 tasks a day. Treats needed, name, then body length, body height, legs and size for each dog.
+// They grow with every treat, over about a year at 7 tasks a day. Treats needed, name, then body length, body height, legs and size for each dog.
 // A puppy keeps the same big head on a short body, which is what makes it look young.
 const AGES = [
   [0, 'Newborn', { puca: [6, 3, 1, .4], king: [6, 4, 2, .42] }],
   [25, 'Tiny puppy', { puca: [6, 3, 1, .46], king: [6, 4, 2, .49] }],
-  [75, 'Puppy', { puca: [7, 3, 1, .52], king: [7, 4, 2, .56] }],
-  [150, 'Playful puppy', { puca: [7, 3, 1, .6], king: [7, 4, 2, .64] }],
-  [275, 'Big puppy', { puca: [8, 3, 1, .67], king: [8, 4, 3, .72] }],
-  [425, 'Little dog', { puca: [9, 3, 2, .74], king: [8, 4, 3, .8] }],
-  [600, 'Young dog', { puca: [9, 4, 2, .81], king: [9, 5, 3, .88] }],
-  [800, 'Teenager', { puca: [10, 4, 2, .88], king: [9, 5, 3, .97] }],
-  [1025, 'Big dog', { puca: [10, 4, 2, .96], king: [10, 5, 3, 1.06] }],
-  [1275, 'Strong dog', { puca: [11, 4, 2, 1.04], king: [10, 5, 4, 1.15] }],
-  [1550, 'Almost grown', { puca: [11, 4, 2, 1.12], king: [10, 5, 4, 1.25] }],
-  [1825, 'Full grown', { puca: [11, 4, 2, 1.2], king: [10, 5, 4, 1.35] }],
+  [100, 'Puppy', { puca: [7, 3, 1, .52], king: [7, 4, 2, .56] }],
+  [225, 'Playful puppy', { puca: [7, 3, 1, .6], king: [7, 4, 2, .64] }],
+  [400, 'Big puppy', { puca: [8, 3, 1, .67], king: [8, 4, 3, .72] }],
+  [600, 'Little dog', { puca: [9, 3, 2, .74], king: [8, 4, 3, .8] }],
+  [850, 'Young dog', { puca: [9, 4, 2, .81], king: [9, 5, 3, .88] }],
+  [1125, 'Teenager', { puca: [10, 4, 2, .88], king: [9, 5, 3, .97] }],
+  [1450, 'Big dog', { puca: [10, 4, 2, .96], king: [10, 5, 3, 1.06] }],
+  [1800, 'Strong dog', { puca: [11, 4, 2, 1.04], king: [10, 5, 4, 1.15] }],
+  [2175, 'Almost grown', { puca: [11, 4, 2, 1.12], king: [10, 5, 4, 1.25] }],
+  [2550, 'Full grown', { puca: [11, 4, 2, 1.2], king: [10, 5, 4, 1.35] }],
 ];
 const ageOf = treats => AGES.findLastIndex(a => treats >= a[0]);
 const recipe = (breed, age = AGES.length - 1) => { const [L, H, leg, s] = AGES[age][2][breed]; return { ...BREEDS[breed], L, H, leg, s, id: breed + age }; };
