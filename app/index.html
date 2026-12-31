@@ -60,6 +60,7 @@ ul{list-style:none;margin:0;padding:0}
 .count{flex:1 0 100%;display:flex;align-items:center;gap:8px;padding-bottom:12px}.count .bar{flex:1;margin:0}.count input{width:84px;text-align:end}.count .btn{padding:8px 12px}
 .count input,#goalto{min-height:44px;padding:6px 8px;border:2px solid var(--line);border-radius:4px;background:var(--field)}
 #goalform{display:grid;gap:10px;padding-bottom:14px;color:var(--ink)}#goalnum{display:flex;align-items:center;justify-content:space-between;gap:10px}#goalto{width:110px}#goalhint{font-size:15px;font-weight:700}
+.sections{grid-template-columns:repeat(4,1fr);gap:8px;padding-bottom:12px}.count select{min-height:44px;padding:6px 8px;border:2px solid var(--line);border-radius:4px;background:var(--field)}.count option{background:var(--bg);color:var(--ink)}
 .empty{color:var(--soft);padding:16px 0;margin:0}
 #pack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 20px}
 #pack>div{padding:10px 12px;border:3px solid var(--line);border-radius:4px;background:var(--field)}
@@ -404,7 +405,14 @@ const dogOf = id => dogs().find(d => d.id === id);
 const keepDog = (d, joy, n) => save(d.id, { ...docs.get(d.id), k: 'dog', name: d.name, breed: d.breed, at: d.at, joy: Math.max(10, Math.min(100, joy)), joyAt: Date.now(), treats: Math.max(0, d.treats + n) });
 // Everyday tasks, always there unless deleted. Nothing is saved for one until it is ticked, renamed or deleted.
 const EVERYDAY = ['Morning walk', 'Afternoon walk', 'Night walk', 'Pup breakfast', 'Pup dinner', 'Studying', 'Cooking', 'Breaktime'].map((text, i) => ({ id: 't-every-' + text.toLowerCase().replace(/ /g, '-'), k: 'task', text, daily: true, done: '', fed: '', at: i }));
-const taskOf = id => { const base = EVERYDAY.find(t => t.id === id), own = docs.get(id); if (!base && !own) return null; const { id: _, ...rest } = { ...base, ...own }; return rest; };
+// Goals that are always there unless deleted. How far along they are is saved only on the device.
+const TIERS = ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum'], RANKS = [...TIERS.flatMap(t => ['IV', 'III', 'II', 'I'].map(d => `${t} ${d}`)), 'Emerald or higher'];
+const GOALS = [
+  { id: 'g-cpa', k: 'goal', text: 'Pass the CPA exam', parts: ['FAR', 'AUD', 'REG', 'ISC'], got: [], to: 4, n: 0, done: '', at: 1 },
+  { id: 'g-emerald', k: 'goal', text: 'Reach Emerald in League', ranks: true, to: RANKS.length - 1, n: -1, done: '', at: 2 },
+];
+const goalsNow = () => [...GOALS.map(g => ({ ...g, ...docs.get(g.id) })).filter(g => !g.gone), ...all('goal').filter(g => !GOALS.some(b => b.id === g.id))];
+const taskOf = id => { const base = [...EVERYDAY, ...GOALS].find(t => t.id === id), own = docs.get(id); if (!base && !own) return null; const { id: _, ...rest } = { ...base, ...own }; return rest; };
 // Walks: each dog's pee and poop is noted on the walk itself and starts fresh every day.
 const WALKS = ['Morning walk', 'Afternoon walk', 'Night walk'].map(x => x.toLowerCase());
 const AFTERNOON = 't-every-afternoon-walk';
@@ -509,21 +517,33 @@ const PRIZE = 10; // treats for each dog when a goal is reached
 const goalDone = g => !!g.done, tidy = v => Math.round(Math.max(0, Math.min(1e6, +v || 0)) * 100) / 100;
 const prize = n => { for (const d of dogs()) keepDog(d, joyOf(d) + Math.sign(n) * BITE, n); };
 function setGoal(id, more, node) {
-  const g = docs.get(id); if (!g) return;
+  const g = taskOf(id); if (!g) return;
   const was = goalDone(g), next = { ...g, ...more }, from = node.getBoundingClientRect();
-  if (next.to) next.done = next.n >= next.to ? g.done || today() : '';
+  // A rank that was reached still counts after a later drop or season reset; the same day it can be corrected.
+  if (next.to) next.done = next.n >= next.to || (g.ranks && g.done && g.done !== today()) ? g.done || today() : '';
   save(id, next);
   if (!was && next.done) { prize(PRIZE); tossAll(from, false).then(() => { for (const a of actors.values()) { cheer(a, 3600); a.then = 'zoom'; } }); }
   if (was && !next.done) prize(-PRIZE);
   render();
-  if (!was && next.done) toast(`Goal reached: ${g.text}!`, () => { if (docs.get(id)?.done) { prize(-PRIZE); save(id, g); } });
+  if (!was && next.done) toast(`Goal reached: ${g.text}!`, () => { if (taskOf(id)?.done) { prize(-PRIZE); save(id, g); } });
 }
 function goalRow(g) {
   const done = goalDone(g), num = v => v.toLocaleString(), row = el('li', { className: done ? 'done' : '' });
   if (!g.to) { const box = el('input', { type: 'checkbox', id: 'g-' + g.id, checked: done, ariaLabel: g.text }); box.onchange = () => { setGoal(g.id, { done: box.checked ? today() : '' }, box); $('g-' + g.id)?.focus({ preventScroll: true }); }; row.append(el('label', { className: 'hit' }, box)); }
-  row.append(editable(g.id, 'text', 'Edit goal'), el('small', { textContent: done ? 'Reached' : g.to ? `${Math.floor(g.n / g.to * 100)}%` : '' }),
-    el('button', { type: 'button', className: 'plain x', textContent: '\u00d7', ariaLabel: `Delete ${g.text}`, onclick: () => { const keep = docs.get(g.id); save(g.id, null); render(); toast('Goal deleted.', () => save(g.id, keep)); } }));
-  if (g.to) {
+  row.append(editable(g.id, 'text', 'Edit goal'), el('small', { textContent: done ? 'Reached' : g.parts ? `${g.n} of ${g.to}` : g.to ? `${Math.max(0, Math.floor(g.n / g.to * 100))}%` : '' }),
+    el('button', { type: 'button', className: 'plain x', textContent: '\u00d7', ariaLabel: `Delete ${g.text}`, onclick: () => { const keep = docs.get(g.id), base = GOALS.some(b => b.id === g.id); save(g.id, base ? { ...taskOf(g.id), gone: true } : null); render(); toast('Goal deleted.', () => save(g.id, keep || null)); } }));
+  if (g.parts) {
+    row.append(el('div', { className: 'potty sections' }, ...g.parts.map(part => {
+      const b = el('button', { type: 'button', id: `s-${g.id}-${part}`, textContent: part, ariaLabel: `${part} passed`, ariaPressed: String(g.got.includes(part)) });
+      b.onclick = () => { const got = g.got.includes(part) ? g.got.filter(x => x !== part) : [...g.got, part]; setGoal(g.id, { got, n: got.length }, b); $(b.id)?.focus({ preventScroll: true }); };
+      return b;
+    })));
+  } else if (g.ranks) {
+    const bar = el('i'), pick = el('select', { id: 'r-' + g.id, ariaLabel: 'Your League rank now' }, ...(g.n < 0 ? [el('option', { value: -1, textContent: 'Pick your rank' })] : []), ...RANKS.map((x, i) => el('option', { value: i, textContent: x })));
+    pick.value = g.n; bar.style.width = Math.max(0, g.n / g.to * 100) + '%';
+    pick.onchange = () => { const n = +pick.value; pick.blur(); setGoal(g.id, { n }, pick); };
+    row.append(el('div', { className: 'count' }, el('div', { className: 'bar' }, bar), pick));
+  } else if (g.to) {
     const bar = el('i'), at = el('input', { type: 'number', id: 'n-' + g.id, value: g.n, min: 0, max: 1e6, step: 'any', inputMode: 'decimal', ariaLabel: `Progress on ${g.text}` });
     bar.style.width = Math.min(100, g.n / g.to * 100) + '%';
     at.onfocus = () => at.select(); at.onkeydown = e => { if (e.key === 'Enter') at.blur(); };
@@ -534,9 +554,9 @@ function goalRow(g) {
   return row;
 }
 function drawGoals() {
-  // Leave a number alone while it is being typed.
-  if (document.activeElement?.id.startsWith('n-')) return;
-  const goals = all('goal'), n = goals.filter(goalDone).length;
+  // Leave a number or the rank list alone while it is being used.
+  if (/^[nr]-/.test(document.activeElement?.id)) return;
+  const goals = goalsNow(), n = goals.filter(goalDone).length;
   $('goaln').textContent = goals.length ? `${n} of ${goals.length} reached` : ''; $('goals').querySelector('.bar i').style.width = n / (goals.length || 1) * 100 + '%';
   $('nogoals').hidden = !!goals.length; $('goallist').replaceChildren(...goals.filter(g => !g.done).concat(goals.filter(goalDone)).map(goalRow));
 }
@@ -568,7 +588,11 @@ function cleanRecord([id, d] = []) {
     if (Array.isArray(d.potty?.got)) t.potty = { on: str(d.potty.on, 10), got: ['king-pee', 'king-poop', 'puca-pee', 'puca-poop'].filter(x => d.potty.got.includes(x)) };
     return [id, t];
   }
-  if (d.k === 'goal' && text) return [id, { k: 'goal', text, to: num(d.to, 0, 1e6, 0), n: num(d.n, 0, 1e6, 0), done: str(d.done, 10), at }];
+  if (d.k === 'goal' && text) {
+    const g = { k: 'goal', text, to: num(d.to, 0, 1e6, 0), n: num(d.n, 0, 1e6, 0), done: str(d.done, 10), at }, base = GOALS.find(b => b.id === id);
+    if (base) { g.to = base.to; g.at = base.at; if (d.gone) g.gone = true; if (base.parts) { g.got = base.parts.filter(x => Array.isArray(d.got) && d.got.includes(x)); g.n = g.got.length; } if (base.ranks) g.n = Math.round(num(d.n, -1, base.to, -1)); }
+    return [id, g];
+  }
   if (d.k === 'cpa' && id === CPA && d.done && typeof d.done === 'object') return [id, { k: 'cpa', done: Object.fromEntries(STEPS.filter(x => str(d.done[x.id])).map(x => [x.id, str(d.done[x.id], 10)])) }];
   if (d.k === 'focus' && str(d.done)) return [id, { k: 'focus', mins: num(d.mins, 0, 180, 0), at, end: num(d.end, 0, 1e14, 0), done: str(d.done, 10) }];
   return null;
@@ -599,7 +623,7 @@ $('copyfile').onchange = async () => {
     const rows = data.records.map(x => Array.isArray(x) ? cleanRecord(x) : null).filter(Boolean); if (!rows.length) throw 0;
     incoming = rows;
     const of = k => rows.filter(x => x[1].k === k), treats = Math.max(0, ...of('dog').map(x => x[1].treats)), when = Number.isFinite(data.saved) ? ` from ${longDay(new Date(data.saved))}` : '';
-    $('copysay').textContent = `This backup${when} has ${plural(treats, 'treat')} for each dog, ${plural(of('goal').length, 'goal')} and ${plural(Object.keys(of('cpa')[0]?.[1].done || {}).length, 'CPA step')} done. Loading it replaces everything in the app on this device.`;
+    $('copysay').textContent = `This backup${when} has ${plural(treats, 'treat')} for each dog, ${plural(of('goal').filter(x => !x[1].gone).length, 'saved goal')} and ${plural(Object.keys(of('cpa')[0]?.[1].done || {}).length, 'CPA step')} done. Loading it replaces everything in the app on this device.`;
     $('copyask').hidden = false; $('copyyes').focus({ preventScroll: true });
   } catch { copyHint('That file is not a Puca and King backup, or it is damaged. Nothing was changed.'); }
 };
