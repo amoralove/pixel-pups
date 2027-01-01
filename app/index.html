@@ -28,6 +28,7 @@ h1{font-size:34px;margin-top:14px}h2{font-size:23px;margin:26px 0 8px}
 .dog span{position:absolute;left:50%;top:100%;transform:translate(-50%,-2px);white-space:nowrap;background:#1f2d1c;color:#fff;font-size:13px;line-height:1;padding:4px 7px;border-radius:3px}
 .bit{position:absolute;pointer-events:none;z-index:2000}
 .say{font:700 16px/1 "Pixelify Sans","Courier New",monospace;background:#fff;color:#1f2d1c;padding:4px 7px;border-radius:3px}.say.z{background:none;color:#fff;font-size:20px;padding:0;text-shadow:2px 2px 0 #1f2d1c}
+.rope{left:0;top:0;height:6px;transform-origin:0 50%;background:repeating-linear-gradient(90deg,#2f7fd8 0 7px,#f08a24 7px 14px)}
 .fly{position:fixed;left:0;top:0;pointer-events:none;z-index:3000}
 #panel{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);height:54%;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(40px + env(safe-area-inset-bottom,0px));background:light-dark(rgb(255 253 245/.74),rgb(14 28 20/.7));border-top:4px solid light-dark(rgb(255 255 255/.85),rgb(255 255 255/.25))}
 button,input,select{font:inherit;color:inherit}
@@ -237,10 +238,10 @@ const ageOf = treats => AGES.findLastIndex(a => treats >= a[0]);
 const recipe = (breed, age = AGES.length - 1) => { const [L, H, leg, s] = AGES[age][2][breed]; return { ...BREEDS[breed], L, H, leg, s, id: breed + age }; };
 
 function dogBlocks(r, pose, frame, collar) {
-  const b = new Blocks(), [ca, cb = ca, cc = cb] = r.c.map(k => C[k]);
-  const { L, H, p } = r, W = 6, nap = pose === 'sleep', chew = pose === 'bone' || pose === 'ball', flat = nap || chew || pose === 'lie', pounce = pose === 'pounce', bark = pose === 'bark', scratch = pose === 'scratch', sit = pose === 'sit' || scratch, bow = pose === 'bow', sniff = pose === 'sniff', roll = pose === 'roll', leg = flat ? 0 : r.leg;
+  let b = new Blocks(); const [ca, cb = ca, cc = cb] = r.c.map(k => C[k]);
+  const { L, H, p } = r, W = 6, nap = pose === 'sleep', chew = pose === 'bone' || pose === 'ball', flat = nap || chew || pose === 'lie', pounce = pose === 'pounce', bark = pose === 'bark', scratch = pose === 'scratch', howl = pose === 'howl', yawn = pose === 'yawn', tilt = pose === 'tilt', wave = pose === 'wave', beg = pose === 'beg', dig = pose === 'dig', drink = pose === 'drink', belly = pose === 'belly', sit = ['sit', 'howl', 'yawn', 'tilt', 'wave'].includes(pose) || scratch, bow = pose === 'bow' || dig, sniff = pose === 'sniff' || drink, roll = pose === 'roll' || belly, leg = flat ? 0 : r.leg;
   const spot = (x, y, z) => hash(`${x >> 1}:${y >> 1}:${z >> 1}:${r.c}`) % 5 < 2;
-  const top = leg + H - 1, hx = L - 2 + sniff, hy = nap ? 0 : sniff || chew ? frame % 2 : pounce ? leg + H + 1 : bow ? H - 2 : leg + H - 2, hh = 5, hl = 5;
+  const top = leg + H - 1, hx = L - 2 + sniff, hy = nap ? 0 : drink ? 1 + frame % 2 : sniff || chew ? frame % 2 : dig ? H - 3 + frame % 2 : beg ? leg + H + 2 : howl ? leg + H - 1 : pounce ? leg + H + 1 : bow ? H - 2 : leg + H - 2, hh = 5, hl = 5;
   const curl = (x, y, z) => tint(ca, [.78, .9, 1, 1.1, 1.22][hash(`${x},${y},${z}`) % 5]);
   const body = (x, y, z) => {
     if (p === 'scruff') return x >= L - 2 && y < top ? tint('#c9c4c0', .92 + hash(`${x}${y}${z}`) % 3 * .06) : y === top && x < L - 3 && hash(`${x}/${z}`) % 3 ? '#5f5f67' : curl(x, y, z);
@@ -255,13 +256,16 @@ function dogBlocks(r, pose, frame, collar) {
     return ca;
   };
   // Sitting tips the back end down to the grass.
-  const drop = x => pounce ? -Math.round(Math.max(0, (x - 2) / (L - 3)) * 3) : bow ? Math.round(Math.max(0, (x - 2) / (L - 3)) * leg) : sit ? Math.round(Math.max(0, 1 - x / (L - 3)) * leg) : 0;
+  const drop = x => beg ? Math.round(leg - x / (L - 1) * (leg + 4)) : pounce ? -Math.round(Math.max(0, (x - 2) / (L - 3)) * 3) : bow ? Math.round(Math.max(0, (x - 2) / (L - 3)) * leg) : sit ? Math.round(Math.max(0, 1 - x / (L - 3)) * leg) : 0;
   const paw = { saddle: cc, mask: cb, collar: cb, spots: cc, tan: cb, chest: cb, white: cb, mane: cb, scruff: cb, sled: cb }[p] || ca;
   if (flat) { b.box(L - 1, L + 1, 0, 0, W, W, paw); b.box(1, 3, 0, 0, W, W, paw); }
   else {
-    const swing = pose === 'walk' || roll ? [1, 0, -1, 0][frame] : 0;
+    const swing = pose === 'walk' || pose === 'stick' || pose === 'roll' ? [1, 0, -1, 0][frame] : 0;
     for (const [x, z, dir] of [[0, 0, 1], [L - 3, W - 2, 1], [0, W - 2, -1], [L - 3, 0, -1]]) {
       if (pounce && x) { const y = leg + 1 + (frame + (z ? 1 : 0)) % 2; b.box(L - 1, L + 2, y, y, z, z + 1, paw); continue; }
+      if (beg) { if (x) { const y = leg + 4 + (frame + (z ? 1 : 0)) % 2; b.box(L, L + 2, y, y, z, z + 1, paw); } else b.box(0, 3, 0, 0, z, z + 1, paw); continue; }
+      if (dig && x) { const o = (frame + (z ? 2 : 0)) % 4; b.box(L - 1, L + 1 + [0, 1, 2, 1][o], [0, 1, 1, 0][o], [0, 1, 1, 0][o], z, z + 1, paw); continue; }
+      if (wave && x && z) { const y = leg + [1, 2, 4, 2][frame]; b.box(L - 1, L + 1, leg + 1, leg + 1, W, W + 1, paw); b.box(L + 2, L + 3, Math.min(y, leg + 1), y, W, W + 1, paw); continue; }
       if (bow && x) { b.box(L - 1, L + 2, 0, 0, z, z + 1, paw); continue; }
       if (scratch && x === 0 && z) { for (let i = 0; i < L - 4; i++) b.box(2 + i, 3 + i, i + (i > 2 ? frame % 2 : 0), i + (i > 2 ? frame % 2 : 0), W, W + 1, i > L - 7 ? paw : ca); continue; }
       if (sit && x === 0) { b.box(1, 4, 0, 0, z, z + 1, paw); continue; }
@@ -271,7 +275,8 @@ function dogBlocks(r, pose, frame, collar) {
   const slab = (x0, x1, y0, y1, z0, z1) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) b.set(x, y - drop(x), z, body(x, y, z)); };
   slab(0, L - 1, leg, top, 0, W - 1);
   if (r.f) { slab(1, L - 2, leg, top - 1, -1, -1); slab(1, L - 2, leg, top - 1, W, W); }
-  // head
+  // head, built on its own so it can tip to one side
+  const rest = b; b = new Blocks();
   b.box(hx, hx + hl - 1, hy, hy + hh - 1, 0, W - 1, (x, y, z) => {
     const up = y - hy, front = x === hx + hl - 1;
     if (p === 'scruff') return up <= 1 && x > hx + 2 ? cb : up === 4 ? (hash(`${x}${z}`) % 3 ? '#66666d' : '#a9a8ab') : front && up === 3 && (z === 2 || z === 3) ? '#a9a8ab' : curl(x, y, z);
@@ -285,24 +290,26 @@ function dogBlocks(r, pose, frame, collar) {
   });
   if (collar) { b.box(hx, hx + 1, hy, hy, 0, W - 1, collar); if (!nap) b.box(hx, hx, hy - 1, hy - 1, W, W, '#ffd23f'); }
   const mx = hx + hl, muzzle = { saddle: cc === ca ? cb : cc, muzzle: cb, mask: cb, collar: cb, tan: cb, chest: cb, white: cb, spots: cc, mane: cb, scruff: cb, sled: cb }[p] || ca;
-  const open = bark && frame % 2;
-  if (open) { b.box(mx, mx + r.n - 1, hy + 1, hy + 1, 1, W - 2, muzzle); b.box(mx, mx + r.n - 2, hy, hy, 1, W - 2, '#7a2a22'); b.box(mx, mx + r.n - 2, hy - 1, hy - 1, 1, W - 2, muzzle); }
+  const open = bark && frame % 2 || yawn && frame || howl && frame, wide = yawn && frame > 1 ? 1 : 0;
+  if (open) { b.box(mx, mx + r.n - 1, hy + 1 + wide, hy + 1 + wide, 1, W - 2, muzzle); b.box(mx, mx + r.n - 2, hy, hy + wide, 1, W - 2, '#7a2a22'); b.box(mx, mx + r.n - 2, hy - 1, hy - 1, 1, W - 2, muzzle); if (wide) b.box(mx + 1, mx + r.n - 1, hy, hy, 2, 3, '#e0705f'); }
   else b.box(mx, mx + r.n - 1, hy, hy + 1, 1, W - 2, muzzle);
-  b.box(mx + r.n - 1, mx + r.n - 1, hy + 1, hy + 1, 2, 3, '#1d1d24');
+  b.box(mx + r.n - 1, mx + r.n - 1, hy + 1 + wide, hy + 1 + wide, 2, 3, '#1d1d24');
   if (p === 'scruff') {
     b.box(mx, mx, hy + 2, hy + 2, 1, W - 2, cb); if (!nap) b.box(mx - 1, mx, hy - 1, hy - 1, 1, W - 2, cb);
     for (const [x, z] of [[1, 1], [2, 3], [3, 2], [3, 4], [1, 4], [4, 1]]) b.set(hx + x, hy + hh, z, x % 2 ? '#66666d' : '#a9a8ab');
   }
   const darkCoat = ['coal', 'black', 'brown'].includes(r.c[0]) && p !== 'mane';
   for (const z of [0, W - 1]) {
-    if (nap || roll || scratch || pose === 'joy') { const lid = darkCoat ? '#c9c2b4' : '#17171d'; b.set(mx - 1, hy + (nap ? 2 : 3), z, lid); b.set(mx - 2, hy + (nap ? 2 : 3), z, lid); }
+    if (nap || roll || scratch || howl || yawn && frame || pose === 'joy') { const lid = darkCoat ? '#c9c2b4' : '#17171d'; b.set(mx - 1, hy + (nap ? 2 : 3), z, lid); b.set(mx - 2, hy + (nap ? 2 : 3), z, lid); }
     else { b.set(mx - 1, hy + 3, z, '#17171d'); if (darkCoat) b.set(mx - 2, hy + 3, z, '#f6f1e6'); }
   }
-  if (!nap && !sniff && !chew && !bark && pose !== 'shake' && (pose === 'joy' || roll || bow || frame === 1 || frame === 2)) b.box(mx + r.n - 1, mx + r.n - 1, hy - 1, hy - 1, 2, 3, '#a8382c');
+  if (!nap && !sniff && !chew && !bark && !howl && !yawn && !belly && pose !== 'stick' && pose !== 'shake' && (pose === 'joy' || roll || bow || frame === 1 || frame === 2)) b.box(mx + r.n - 1, mx + r.n - 1, hy - 1, hy - 1, 2, 3, '#a8382c');
   // things to chew
   if (pose === 'bone') { const y = frame % 2, c = '#fff8e7'; b.box(mx + 1, mx + 4, y, y, W - 1, W - 1, c); for (const x of [mx, mx + 5]) b.box(x, x, y, y + 1, W - 1, W, c); }
   if (pose === 'ball') { const x = mx + r.n + [0, 1, 1, 0][frame]; b.box(x, x + 2, 0, 2, 2, 4, (_, y) => y === 1 ? '#fff8e7' : '#f08a24'); }
   if (pose === 'shake') { const o = [-1, 0, 1, 0][frame]; for (let i = 0; i < 6; i++) { const y = hy + Math.round((i - 1) * o * .7); b.box(mx + r.n - 1 + i, mx + r.n - 1 + i, y, y + (i === 5 ? 1 : 0), 2, 3, i % 2 ? '#2f7fd8' : '#f08a24'); } }
+  if (pose === 'stick') { b.box(mx + 1, mx + 1, hy, hy, -3, W + 3, '#8a5a34'); b.set(mx + 1, hy + 1, W + 2, '#5fbf4a'); b.set(mx + 2, hy, -2, '#8a5a34'); }
+  if (drink) { b.box(mx, mx + 5, 0, 1, 0, W - 1, (x, y, z) => x > mx && x < mx + 5 && z && z < W - 1 ? y ? '#7cc4ee' : '#2f7fd8' : '#d8402f'); if (frame % 2 === 0) b.box(mx + 1, mx + 1, 2, 2, 2, 3, '#e0705f'); }
   // ears
   const ear = p === 'scruff' ? cc : ['spots', 'saddle', 'muzzle', 'mane'].includes(p) ? cb : ca, ty = hy + hh, lift = pose === 'joy' && frame % 2 ? 1 : 0;
   for (const [i, o] of [[0, -1], [W - 2, W]]) {
@@ -313,6 +320,17 @@ function dogBlocks(r, pose, frame, collar) {
     if (r.e === 'long') b.box(hx + 1, hx + 2, Math.max(0, ty - 5 + lift), ty - 1 + lift, o, o, tint(ear, .82));
   }
   if (p === 'sled') for (const z of [0, 1, W - 2, W - 1]) { b.set(hx + 2, ty, z, '#9b8474'); }
+  // Tilting the head lifts one side and lowers the other.
+  const tip2 = tilt ? [0, 1, 1, 0][frame] * .5 : 0;
+  // Howling turns the whole head back around the neck, so it keeps its shape. Each new block looks up where it came from, which leaves no gaps.
+  const turn = howl ? [.45, .7, .8, .7][frame] : 0, cos = Math.cos(turn), sin = Math.sin(turn), nx = hx + 1, ny = hy + 1;
+  if (turn) {
+    for (let x = hx - 9; x < hx + 14; x++) for (let y = hy - 9; y < hy + 14; y++) for (let z = -2; z < W + 2; z++) { const v = b.m.get(`${Math.round((x - nx) * cos + (y - ny) * sin) + nx},${Math.round((y - ny) * cos - (x - nx) * sin) + ny},${z}`); if (v) rest.set(x, y, z, v[3]); }
+    // The nose and closed eyes are one block thick, so they are placed directly.
+    for (const [x, y, z, c] of b.m.values()) if (['#1d1d24', '#17171d', '#c9c2b4'].includes(c)) rest.set(Math.round((x - nx) * cos - (y - ny) * sin) + nx, Math.round((x - nx) * sin + (y - ny) * cos) + ny, z, c);
+  } else for (const [x, y, z, c] of b.m.values()) rest.set(x, y + Math.round((2.5 - z) * tip2), z, c);
+  b = rest;
+  if (dig) { const e = (x, y, z) => b.box(x, x + 1, y, y + 1, z, z + 1, '#7a4f2c'); b.box(L + 3, L + 6, 0, 0, 0, W - 1, '#7a4f2c'); b.box(L + 4, L + 5, 1, 1, 1, W - 2, '#8f6038'); e(-3 - frame, 2 + [0, 2, 3, 1][frame], 1); e(-4 - (frame + 2) % 4, 1 + [0, 2, 3, 1][(frame + 2) % 4], 4); }
   // tail
   const tail = p === 'saddle' ? cb : ca, tip = p === 'saddle' || p === 'sled' ? cc : ['collar', 'white', 'chest'].includes(p) ? cb : tail;
   const wag = nap ? 2 : [1, 2, 4, 2][frame], base = top - drop(0), T = (x, y, c, w = 0) => b.box(x, x, Math.max(0, base + y), Math.max(0, base + y), wag, wag + 1 + w, c);
@@ -322,6 +340,7 @@ function dogBlocks(r, pose, frame, collar) {
   if (r.t === 'curl') { T(-1, 0, tail); T(-1, 1, tail); T(-1, 2, tail); T(0, 3, tail); T(1, 2, tip); }
   if (r.t === 'pom') { T(-1, 0, tail); T(-1, 1, tail); T(-1, 2, tail); T(-2, 2, tail); T(-1, 3, tail); T(-2, 3, tail); }
   if (r.t === 'plume') { T(-1, 0, tail, 1); T(-2, 0, tail, 1); T(-2, -1, tail, 1); T(-3, -1, tail, 1); T(-3, -2, tip, 1); if (p === 'sled') { T(-3, 0, tip, 1); T(-3, -1, tip, 1); T(-4, -1, tip, 1); T(-4, -2, cb, 1); } }
+  b.mouth = [mx + r.n, hy + .5, 2.5];
   if (!roll) return b;
   // On their back: the same dog upside down, paws paddling in the air.
   const up = new Blocks(), hi = Math.max(...[...b.m.values()].map(v => v[1]));
@@ -329,24 +348,32 @@ function dogBlocks(r, pose, frame, collar) {
   return up;
 }
 const dpr = () => Math.min(devicePixelRatio || 1, 2);
-const POSES = ['walk', 'stand', 'sit', 'joy', 'sleep', 'lie', 'sniff', 'bow', 'scratch', 'roll', 'bone', 'ball', 'shake', 'bark', 'pounce'], sheets = new Map();
-// One picture holding every pose and frame of a dog, all sharing the same ground line.
+const POSES = ['walk', 'stand', 'sit', 'joy', 'sleep', 'lie', 'sniff', 'bow', 'scratch', 'roll', 'bone', 'ball', 'shake', 'bark', 'pounce', 'howl', 'yawn', 'tilt', 'wave', 'beg', 'dig', 'drink', 'belly', 'stick'], sheets = new Map();
+// Every pose and frame of a dog shares the same ground line. A pose is drawn the first time it is needed, and the ones unused for longest are let go.
+const KEEP = 15;
 function sheet(r, unit, collar) {
   const u = unit * r.s, k = `${r.id}|${u.toFixed(2)}|${collar}|${dpr()}`;
   if (sheets.has(k)) return sheets.get(k);
-  const all = POSES.flatMap(p => [0, 1, 2, 3].map(f => dogBlocks(r, p === 'stand' ? 'stand' : p, f, collar))), bs = all.map(m => m.bounds());
+  const bs = POSES.flatMap(p => [0, 1, 2, 3].map(f => dogBlocks(r, p, f, collar).bounds()));
   const reach = l => Math.max(...l.map(b => Math.max(mid - b[0], b[2] - mid))) + .3, mid = (bs[0][0] + bs[0][2]) / 2, half = reach(bs), body = reach(bs.slice(0, 4)), x0 = mid - half, x1 = mid + half, y0 = Math.min(...bs.map(b => b[1])) - .3, y1 = Math.max(...bs.map(b => b[3])) + .3;
   // Phones refuse very large pictures, so a big dog is drawn a little less finely.
-  const area = (x1 - x0) * (y1 - y0) * u * u * 4 * POSES.length, q = Math.min(dpr(), Math.sqrt(9e6 / area));
-  const w = Math.ceil((x1 - x0) * u * q), h = Math.ceil((y1 - y0) * u * q), cv = el('canvas', { width: w * 4, height: h * POSES.length }), g = cv.getContext('2d');
-  all.forEach((m, i) => { g.save(); g.translate((i % 4) * w, (i >> 2) * h); m.draw(g, u * q, -x0, -y0); g.restore(); });
-  const s = { cv, w, h, cw: w / q, ch: h / q, pad: (half - body) * u, body: body * u, lift: (Math.min(...bs.slice(0, 4).map(b => b[1])) - y0) * u };
+  const area = (x1 - x0) * (y1 - y0) * u * u * 4 * KEEP, q = Math.min(dpr(), Math.sqrt(9e6 / area));
+  const w = Math.ceil((x1 - x0) * u * q), h = Math.ceil((y1 - y0) * u * q), kept = new Map();
+  const row = pose => {
+    let cv = kept.get(pose); if (cv) { kept.delete(pose); kept.set(pose, cv); return cv; }
+    if (kept.size >= KEEP) { const [old, c] = kept.entries().next().value; kept.delete(old); c.width = c.height = 0; }
+    cv = el('canvas', { width: w * 4, height: h }); const g = cv.getContext('2d');
+    for (let f = 0; f < 4; f++) { g.save(); g.translate(f * w, 0); dogBlocks(r, pose, f, collar).draw(g, u * q, -x0, -y0); g.restore(); }
+    kept.set(pose, cv); return cv;
+  };
+  const jaw = dogBlocks(r, 'walk', 0, collar).mouth;
+  const s = { row, mouth: [(px(jaw[0], jaw[2]) - x0) * u, (py(jaw[1], jaw[2]) - y0) * u], w, h, cw: w / q, ch: h / q, pad: (half - body) * u, body: body * u, lift: (Math.min(...bs.slice(0, 4).map(b => b[1])) - y0) * u };
   if (sheets.size > 3) sheets.clear(); // only the two dogs' current pictures are needed
   sheets.set(k, s); return s;
 }
 function show(cv, s, pose, frame) {
   if (cv.of !== s) { cv.of = s; cv.width = s.w; cv.height = s.h; cv.style.width = s.cw + 'px'; cv.style.height = s.ch + 'px'; }
-  const g = cv.getContext('2d'); g.clearRect(0, 0, s.w, s.h); g.drawImage(s.cv, frame * s.w, POSES.indexOf(pose) * s.h, s.w, s.h, 0, 0, s.w, s.h);
+  const g = cv.getContext('2d'); g.clearRect(0, 0, s.w, s.h); g.drawImage(s.row(pose), frame * s.w, 0, s.w, s.h, 0, 0, s.w, s.h);
 }
 /* ---------- small pixel pictures ---------- */
 const ART = {
@@ -969,18 +996,25 @@ function sync() {
   });
 }
 // What a dog may do next: how likely it is, then the shortest and longest time in ms.
-const IDLE = { walk: [6, 9000, 9000], sit: [2, 2500, 5000], stand: [1, 1500, 3000], lie: [2, 4000, 8000], sniff: [3, 2500, 4500], scratch: [2, 1500, 2600], roll: [2, 2200, 3800], bow: [1, 1200, 2000], spin: [1, 1400, 2200], zoom: [1, 2500, 4000], bark: [2, 1500, 1500], bone: [3, 4500, 8000], ball: [2, 3500, 6000], shake: [2, 1800, 3000] };
-const LOOK = { spin: 'walk', zoom: 'walk', meet: 'walk' };
-const goal = a => { a.tx = a.id === PAIR[0][0] ? rnd(0, .35) : rnd(.65, 1); a.ty = a.id === PAIR[0][0] ? rnd(.6, 1) : rnd(0, .4); a.dir = a.tx > a.fx ? 1 : -1; };
+const IDLE = {
+  walk: [6, 6000, 10000], sit: [1.5, 4000, 8000], stand: [1, 2000, 4000], lie: [2, 6000, 11000], sniff: [2.5, 3000, 5500], scratch: [1.5, 1800, 3000], roll: [1.5, 2400, 4200], bow: [1, 1400, 2200], spin: [1, 1400, 2400], zoom: [1.2, 2500, 4500], bark: [1.5, 1500, 1500], bone: [2, 6000, 11000], ball: [1.5, 4000, 7000], shake: [1.5, 2200, 3600],
+  dig: [2, 3500, 6000], howl: [1.5, 2800, 2800], yawn: [1.5, 2600, 2600], tilt: [2, 3000, 5000], wave: [1.5, 2400, 3600], beg: [1.5, 2600, 4200], drink: [1.5, 3500, 5500], belly: [1, 5000, 8000], carry: [2.5, 6000, 10000], leap: [2, 1700, 1700],
+};
+// Each has favorites: Puca digs, begs and shows a belly, King howls, carries sticks and gets the zoomies.
+const LOVES = { 'd-scruffy': ['dig', 'beg', 'belly', 'tilt'], 'd-sled': ['howl', 'carry', 'zoom', 'leap'] };
+const LOOK = { spin: 'walk', zoom: 'walk', meet: 'walk', chase: 'walk', tug: 'walk', carry: 'stick', leap: 'joy' };
+const goal = a => { if (bout?.kind === 'chase') { a.tx = a.fx > .5 ? rnd(0, .3) : rnd(.7, 1); a.ty = rnd(0, 1); a.dir = a.tx > a.fx ? 1 : -1; return; } a.tx = a.id === PAIR[0][0] ? rnd(0, .35) : rnd(.65, 1); a.ty = a.id === PAIR[0][0] ? rnd(.6, 1) : rnd(0, .4); a.dir = a.tx > a.fx ? 1 : -1; };
 function say(a, text, cls) {
   const n = el('div', { className: 'bit say ' + cls, textContent: text }); yard.append(n);
-  n.style.left = Math.max(4, Math.min(W - 60, a.x + a.s.cw * (a.dir > 0 ? .66 : .2))) + 'px'; n.style.top = Math.max(4, a.top + a.s.lift - 4) + 'px';
+  n.style.left = Math.max(4, Math.min(W - 60, a.x + a.s.cw * (a.dir > 0 ? .66 : .2))) + 'px'; n.style.top = Math.max(4, a.top + a.s.lift - (a.mode === 'howl' ? 34 : 4)) + 'px';
   n.animate([{ opacity: 1, transform: 'none' }, { opacity: 1, offset: .6 }, { opacity: 0, transform: `translate(${a.dir * 12}px,-40px)` }], { duration: cls ? 2000 : 1200 }).onfinish = () => n.remove();
 }
 let bout = null;
 function start(a, mode, ms, now, reply) {
-  a.mode = mode; a.since = now; a.until = now + ms;
-  if (mode === 'walk' || mode === 'zoom') goal(a);
+  a.mode = mode; a.since = now; a.until = now + ms; a.tx ??= a.fx; a.ty ??= a.fy;
+  if (mode === 'walk' || mode === 'zoom' || mode === 'carry') goal(a);
+  if (mode === 'howl') { say(a, 'Awoo!', ''); setTimeout(() => a.mode === 'howl' && say(a, 'Awooo!', ''), 1300); }
+  if (mode === 'leap') { a.from = a.fx; a.dir = bugX > a.x + a.s.cw / 2 ? 1 : -1; }
   if (mode === 'bark') {
     const word = a.id === PAIR[0][0] ? 'Yip!' : 'Woof!'; say(a, word, ''); setTimeout(() => a.mode === 'bark' && say(a, word, ''), 700);
     // Half the time the other one has something to say about it.
@@ -994,43 +1028,73 @@ function decide(a, now) {
   if (calm.matches) return start(a, j < 30 ? 'sleep' : Math.random() < .5 ? 'sit' : 'lie', 9000, now);
   if (a.then) { const m = a.then; a.then = ''; return start(a, m, m === 'walk' ? 9000 : 1300, now); }
   if (j < 30 && Math.random() < .7) return start(a, 'sleep', rnd(6000, 12000), now);
-  // Happier dogs are livelier, and nobody repeats the same trick twice in a row.
-  const lively = ['zoom', 'spin', 'bow', 'roll', 'bark', 'ball', 'shake'], list = Object.entries(IDLE).filter(([m]) => m !== a.mode).map(([m, v]) => [m, v[0] * (lively.includes(m) ? j / 55 : 1), v]);
+  // Happier dogs are livelier. Nobody repeats anything from their last eight turns (walking: two), or copies what the other is doing.
+  const other = [...actors.values()].find(x => x !== a)?.mode, past = a.past ||= [], stale = m => m === other || past.slice(m === 'walk' ? -2 : -8).includes(m);
+  const lively = ['zoom', 'spin', 'bow', 'roll', 'bark', 'ball', 'shake', 'dig', 'leap', 'carry', 'beg'], list = Object.entries(IDLE).filter(([m]) => !stale(m)).map(([m, v]) => [m, v[0] * (lively.includes(m) ? j / 55 : 1) * (LOVES[a.id].includes(m) ? 1.8 : 1), v]);
   let k = Math.random() * list.reduce((n, x) => n + x[1], 0); const [m, , v] = list.find(x => (k -= x[1]) <= 0) || list[0];
+  past.push(m); if (past.length > 8) past.shift();
   start(a, m, rnd(v[1], v[2]), now);
 }
-// Now and then they play together: either a bow and a jump, or a play fight in the middle of the yard.
+// Now and then they play together: a bow and a jump, a play fight, a tug of war, a chase, a howl or a nap side by side. Everything else comes up before one repeats.
 const MOVES = [['bow', 'bow'], ['pounce', 'bow'], ['bow', 'pounce'], ['pounce', 'pounce'], ['roll', 'pounce'], ['pounce', 'roll'], ['pounce', 'pounce']];
-let playAt = performance.now() + 9000;
+let playAt = performance.now() + 9000, games = [];
 const taken = x => x.until === Infinity || x.mode === 'joy';
 function puff(a, b) {
   const n = art('puff', 4); n.className = 'bit'; n.style.left = (a.x + a.s.cw / 2 + b.x + b.s.cw / 2) / 2 + rnd(-30, 10) + 'px'; n.style.top = Math.max(a.top + a.s.ch, b.top + b.s.ch) - 24 + 'px'; yard.append(n);
   n.animate([{ opacity: .9, transform: 'none' }, { opacity: 0, transform: `translate(${rnd(-26, 26)}px,-22px) scale(1.5)` }], { duration: 700 }).onfinish = () => n.remove();
 }
-function fight(a, b, now) {
-  bout = { i: -1, next: 0, stop: now + 14000 };
+function meet(a, b, now, kind, gap) {
+  bout = { kind, i: -1, next: 0, stop: now + 22000, moves: [...MOVES].sort(() => Math.random() - .5).slice(0, 5) };
   // Puca comes in from the left and King from the right, nose to nose.
   for (const [x, side] of [[a, -1], [b, 1]]) {
-    start(x, 'meet', 14000, now); const s = x.s;
-    x.tx = Math.max(0, Math.min(1, (W / 2 + side * s.body * .82 - s.cw / 2 + s.pad) / Math.max(1, W - s.cw + 2 * s.pad))); x.ty = side < 0 ? .7 : .6; x.dir = x.tx > x.fx ? 1 : -1; x.there = false;
+    start(x, 'meet', 22000, now); const s = x.s;
+    x.tx = Math.max(0, Math.min(1, (W / 2 + side * s.body * gap - s.cw / 2 + s.pad) / Math.max(1, W - s.cw + 2 * s.pad))); x.ty = side < 0 ? .7 : .6; x.dir = x.tx > x.fx ? 1 : -1; x.there = false;
   }
 }
+// The rope runs from mouth to mouth.
+const rope = el('i', { className: 'bit rope' });
+function pullRope(a, b) {
+  if (bout?.kind !== 'tug' || a.mode !== 'tug') return rope.remove();
+  const [[x0, y0], [x1, y1]] = [a, b].map(d => [d.x + (d.dir < 0 ? d.s.cw - d.s.mouth[0] : d.s.mouth[0]), d.top + d.s.mouth[1]]);
+  rope.style.width = Math.hypot(x1 - x0, y1 - y0) + 'px'; rope.style.transform = `translate(${x0}px,${y0 - 3}px) rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
+}
+function endBout(a, b, now, mode) { bout = null; for (const x of [a, b]) { start(x, mode || 'joy', mode ? 2600 : 1300, now); x.then = 'walk'; } }
 function play(now) {
   const [a, b] = [...actors.values()]; if (!b) return;
+  if (rope.isConnected) pullRope(a, b);
   if (bout) {
     if (session() || taken(a) || taken(b) || now > bout.stop) { bout = null; for (const x of [a, b]) if (!taken(x)) x.until = 0; return; }
+    if (bout.kind === 'chase') {
+      // The one behind runs at wherever the one in front is, then they swap.
+      const [front, back] = bout.i % 2 ? [b, a] : [a, b];
+      if (now > bout.next) { if (++bout.i >= 4) return endBout(a, b, now); bout.next = now + 2600; const [f, k] = bout.i % 2 ? [b, a] : [a, b]; start(f, 'zoom', 2e4, now); start(k, 'chase', 2e4, now); return; }
+      back.tx = Math.max(0, Math.min(1, front.fx - front.dir * .22)); back.ty = Math.max(0, Math.min(1, front.fy + .08)); return;
+    }
     if (!a.there || !b.there || now < bout.next) return;
     a.dir = 1; b.dir = -1; bout.i++;
-    if (bout.i >= MOVES.length) { bout = null; for (const x of [a, b]) { start(x, 'joy', 1300, now); x.then = 'walk'; } return; }
+    if (bout.kind === 'tug') {
+      if (!bout.i) { bout.x = [a.fx, b.fx]; for (const x of [a, b]) { x.mode = 'tug'; x.since = now; } say(a, 'Grr!', ''); yard.append(rope); }
+      if (bout.i >= 7) { const won = Math.random() < .5 ? a : b; endBout(a, b, now); say(won, 'Mine!', ''); return; }
+      const pull = [0, -.03, .02, -.02, .035, -.01, .03][bout.i]; a.fx = Math.max(0, Math.min(1, bout.x[0] + pull)); b.fx = Math.max(0, Math.min(1, bout.x[1] + pull)); bout.next = now + 650; if (bout.i % 2) puff(a, b); return;
+    }
+    if (bout.kind === 'howl' || bout.kind === 'nap') {
+      if (bout.i) return endBout(a, b, now, bout.kind === 'nap' ? 'yawn' : '');
+      const nap = bout.kind === 'nap'; bout.next = now + (nap ? 11000 : 3000); bout.stop = now + 22000;
+      [a, b].forEach((x, i) => setTimeout(() => { if (bout && !taken(x)) start(x, nap ? 'sleep' : 'howl', 22000, performance.now()); }, i * 700)); return;
+    }
+    if (bout.i >= bout.moves.length) return endBout(a, b, now);
     bout.next = now + 800;
-    [a, b].forEach((x, i) => { x.mode = MOVES[bout.i][i]; x.since = now; });
+    [a, b].forEach((x, i) => { x.mode = bout.moves[bout.i][i]; x.since = now; });
     if (bout.i) { puff(a, b); puff(a, b); }
     if (bout.i % 3 === 1) say(bout.i % 2 ? a : b, 'Grr!', '');
     return;
   }
-  if (now < playAt) return; playAt = now + rnd(16000, 30000);
-  if (calm.matches || session() || [a, b].some(x => taken(x) || x.mode === 'sleep')) return;
-  if (Math.random() < .65) return fight(a, b, now);
+  if (now < playAt) return; playAt = now + rnd(20000, 42000);
+  if (calm.matches || session() || [a, b].some(x => taken(x) || ['sleep', 'belly'].includes(x.mode))) return;
+  if (!games.length) games = ['fight', 'tug', 'chase', 'howl', 'nap', 'bow'].sort(() => Math.random() - .5);
+  const game = games.pop();
+  if (game === 'chase') { bout = { kind: game, i: -1, next: 0, stop: now + 14000 }; return; }
+  if (game !== 'bow') return meet(a, b, now, game, { fight: .82, tug: 1.05, howl: 1.05, nap: .62 }[game]);
   for (const [x, y] of [[a, b], [b, a]]) { start(x, 'bow', 1500, now); x.dir = y.fx > x.fx ? 1 : -1; x.then = 'joy'; }
 }
 // A butterfly by day and a firefly by night, which the dogs turn to watch.
@@ -1048,11 +1112,11 @@ function flutter(now) {
 function place(a, now) {
   const [y0, y1] = floor(), j = joyOf(dogOf(a.id));
   a.x = a.fx * Math.max(0, W - a.s.cw + 2 * a.s.pad) - a.s.pad;
-  const base = y0 + a.fy * Math.max(0, y1 - y0), hop = a.mode === 'joy' && !calm.matches ? Math.abs(Math.sin((now - a.since) / 170)) * unit * 3 : 0;
+  const arc = Math.min(1, (now - a.since) / 1100), base = y0 + a.fy * Math.max(0, y1 - y0), hop = a.mode === 'joy' && !calm.matches ? Math.abs(Math.sin((now - a.since) / 170)) * unit * 3 : a.mode === 'leap' ? Math.sin(arc * Math.PI) * unit * 9 : 0;
   a.top = base - a.s.ch;
   a.node.style.transform = `translate(${a.x.toFixed(1)}px,${(a.top - hop).toFixed(1)}px)`; a.node.style.zIndex = 10 + Math.round(base);
   a.node.classList.toggle('left', a.dir < 0);
-  const rate = { walk: 8, joy: 11, sleep: 1, sniff: 4, scratch: 11, roll: 7, bow: 9, spin: 12, zoom: 15, meet: 13, bone: 4, ball: 4, shake: 12, bark: 6, pounce: 9 }[a.mode] || 2 + j / 14, f = calm.matches ? 1 : Math.floor(now / 1000 * rate) % 4, pose = LOOK[a.mode] || a.mode, key = pose + f;
+  const rate = { walk: 8, joy: 11, sleep: 1, sniff: 4, scratch: 11, roll: 7, bow: 9, spin: 12, zoom: 15, meet: 13, bone: 4, ball: 4, shake: 12, bark: 6, pounce: 9, chase: 14, tug: 7, carry: 8, leap: 6, dig: 11, howl: 2, yawn: 1.6, tilt: 1, wave: 6, beg: 5, drink: 6, belly: 1 }[a.mode] || 2 + j / 14, f = calm.matches ? 1 : Math.floor(now / 1000 * rate) % 4, pose = LOOK[a.mode] || a.mode, key = pose + f;
   if (key !== a.key) { a.key = key; show(a.cv, a.s, pose, f); }
 }
 let last = performance.now();
@@ -1065,11 +1129,14 @@ function step(now) {
     if (now > a.until) decide(a, now);
     if (a.mode === 'spin') a.dir = Math.floor((now - a.since) / 200) % 2 ? 1 : -1;
     if (a.mode === 'sniff') a.fx = Math.max(0, Math.min(1, a.fx + a.dir * .02 * dt));
-    if (a.mode === 'sleep' && !calm.matches && now > (a.z || 0)) { a.z = now + 1700; say(a, 'z', 'z'); }
-    if (['sit', 'stand', 'lie'].includes(a.mode) && a.until !== Infinity && !bout && !calm.matches) { const off = bugX - a.x - a.s.cw / 2; if (Math.abs(off) > 40) a.dir = Math.sign(off); }
-    if (['walk', 'zoom', 'meet'].includes(a.mode)) {
-      const j = joyOf(dogOf(a.id)), dx = (a.tx - a.fx) * W, dy = (a.ty - a.fy) * V * .4, len = Math.hypot(dx, dy), go = unit * (5 + j / 12) * ({ zoom: 3.5, meet: 3 }[a.mode] || 1) * dt;
-      if (len < go + 1) { if (a.mode === 'zoom') goal(a); else if (a.mode === 'meet') { a.there = true; a.mode = 'stand'; } else a.until = 0; } else { a.fx += (a.tx - a.fx) * go / len; a.fy += (a.ty - a.fy) * go / len; }
+    // A jump at the butterfly.
+    if (a.mode === 'leap' && now - a.since < 1100) a.fx = Math.max(0, Math.min(1, a.from + a.dir * .16 * (now - a.since) / 1100));
+    if (['sleep', 'belly'].includes(a.mode) && !calm.matches && now > (a.z || 0)) { a.z = now + 1700; say(a, 'z', 'z'); }
+    if (['sit', 'stand', 'lie', 'tilt'].includes(a.mode) && a.until !== Infinity && !bout && !calm.matches) { const off = bugX - a.x - a.s.cw / 2; if (Math.abs(off) > 40) a.dir = Math.sign(off); }
+    if (['walk', 'zoom', 'meet', 'chase', 'carry'].includes(a.mode)) {
+      const j = joyOf(dogOf(a.id)), dx = (a.tx - a.fx) * W, dy = (a.ty - a.fy) * V * .4, len = Math.hypot(dx, dy), go = unit * (5 + j / 12) * ({ zoom: 3.5, meet: 3, chase: 3.3 }[a.mode] || 1) * dt;
+      if (a.mode === 'chase' && Math.abs(dx) > 8) a.dir = Math.sign(dx);
+      if (len < go + 1) { if (a.mode === 'zoom') goal(a); else if (a.mode === 'meet') { a.there = true; a.mode = 'stand'; } else if (a.mode !== 'chase') a.until = 0; } else { a.fx += (a.tx - a.fx) * go / len; a.fy += (a.ty - a.fy) * go / len; }
     }
     place(a, now);
   }
